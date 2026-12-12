@@ -50,10 +50,11 @@ public class ServerListSync {
             // ── 1. Read existing servers from servers.dat so nothing is lost ──
             List<Map<String, Object>> existingEntries = new ArrayList<>();
             Set<String> known = new LinkedHashSet<>();
+            Map<String, Object> root = null;
             if (dat.isFile()) {
                 try {
-                    Map<String, Object> existing = NbtIO.readPossiblyGzipped(dat);
-                    Object serversTag = existing.get("servers");
+                    root = NbtIO.readPossiblyGzipped(dat);
+                    Object serversTag = root.get("servers");
                     if (serversTag instanceof NbtIO.NbtList) {
                         for (Object item : ((NbtIO.NbtList) serversTag).items) {
                             if (!(item instanceof Map)) continue;
@@ -67,8 +68,10 @@ public class ServerListSync {
                         }
                     }
                 } catch (Exception readFail) {
-                    Log.w(TAG, "existing servers.dat unreadable, rebuilding: " + readFail);
-                    known.clear();
+                    // Never overwrite a file we cannot parse: rewriting it is
+                    // exactly how the player's own server list disappears.
+                    Log.w(TAG, "servers.dat unreadable; leaving it untouched", readFail);
+                    return;
                 }
             }
 
@@ -104,7 +107,7 @@ public class ServerListSync {
                 }
             }
 
-            Map<String, Object> root = new LinkedHashMap<>();
+            if (root == null) root = new LinkedHashMap<>();
             root.put("servers", finalList);
             // servers.dat is uncompressed NBT (NbtIo.write); gzip makes the game
             // read an empty list and drop the user's servers on the next save.
