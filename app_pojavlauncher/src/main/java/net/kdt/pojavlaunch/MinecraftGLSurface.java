@@ -393,6 +393,23 @@ public class MinecraftGLSurface extends View implements GrabListener, DirectGame
                 return true;
             }
         }
+        // Wardrobe quick panels while the game owns the input: M toggles the
+        // emote slots, L the equipped looks (both rebindable in the wardrobe).
+        if (action == KeyEvent.ACTION_DOWN
+                && CallbackBridge.isGrabbing() && getContext() instanceof MainActivity) {
+            MainActivity mainActivity = (MainActivity) getContext();
+            if (eventKeycode == net.kdt.pojavlaunch.wardrobe.WardrobeStore.getBind(getContext(),
+                    net.kdt.pojavlaunch.wardrobe.WardrobeStore.BIND_EMOTES)) {
+                mainActivity.toggleEmoteOverlay();
+                return true;
+            }
+            if (eventKeycode == net.kdt.pojavlaunch.wardrobe.WardrobeStore.getBind(getContext(),
+                    net.kdt.pojavlaunch.wardrobe.WardrobeStore.BIND_COSMETICS)) {
+                mainActivity.toggleCosmeticsOverlay();
+                return true;
+            }
+        }
+
         // Android bundles in garbage KeyEvents for compatibility with old apps
         // that don't have controller code so we are, checking for em.
         boolean isGamepadEvent = Gamepad.isGamepadEvent(event);

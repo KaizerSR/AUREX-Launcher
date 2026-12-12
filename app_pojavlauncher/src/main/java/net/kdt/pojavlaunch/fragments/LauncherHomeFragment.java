@@ -1809,6 +1809,8 @@ public class LauncherHomeFragment extends Fragment implements DragTutorialHost {
                 this::openQuickMcOptions));
         panel.addView(menuRow(ctx, dp, R.drawable.ic_zero_action_folder, "Open Game Folder",
                 this::openGameFolder));
+        panel.addView(menuRow(ctx, dp, R.drawable.ic_nav_skin, "Emotes & Cosmetics",
+                this::openWardrobe));
         panel.addView(menuRow(ctx, dp, R.drawable.ic_zero_action_logs, "View Launch Logs",
                 this::openProfileLogs));
         presentAnchoredPopup(anchor, panel, Math.round(256 * dp));
@@ -2126,8 +2128,14 @@ public class LauncherHomeFragment extends Fragment implements DragTutorialHost {
         }
     }
 
-    private void openGameFolder() {
+    private void openWardrobe() {
         Context ctx = getContext();
+        if (ctx == null) return;
+        startActivity(new android.content.Intent(ctx,
+                net.kdt.pojavlaunch.wardrobe.WardrobeActivity.class));
+    }
+
+    private void openGameFolder() {        Context ctx = getContext();
         if (ctx == null) return;
         File gameDir = null;
         if (!mProfiles.isEmpty() && mProfiles.get(0) != null) {
