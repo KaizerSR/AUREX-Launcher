@@ -106,7 +106,9 @@ public class ServerListSync {
 
             Map<String, Object> root = new LinkedHashMap<>();
             root.put("servers", finalList);
-            NbtIO.writeGzipped(dat, root);
+            // servers.dat is uncompressed NBT (NbtIo.write); gzip makes the game
+            // read an empty list and drop the user's servers on the next save.
+            NbtIO.writeUncompressed(dat, root);
             Log.i(TAG, "servers.dat synced (" + finalList.items.size() + " entries) -> " + dat);
         } catch (Exception ex) {
             Log.w(TAG, "sync failed", ex);

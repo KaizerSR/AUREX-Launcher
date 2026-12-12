@@ -151,7 +151,30 @@ public final class NbtIO {
             out.writeUTF("");
             writeCompoundPayload(out, root);
         }
-        // Atomic-ish replace (backup the original first, never corrupt worlds)
+        replaceWithBackup(file, tmp);
+    }
+
+    /**
+     * Writes raw (uncompressed) NBT.
+     *
+     * <p>Minecraft reads and writes {@code servers.dat} with {@code NbtIo.read/write},
+     * which is uncompressed. A gzipped file makes the game see an empty server list
+     * and overwrite it on the next save.
+     */
+    public static void writeUncompressed(@NonNull File file,
+                                         @NonNull Map<String, Object> root) throws IOException {
+        File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
+        try (DataOutputStream out = new DataOutputStream(new FileOutputStream(tmp))) {
+            out.writeByte(TAG_COMPOUND);
+            out.writeUTF("");
+            writeCompoundPayload(out, root);
+        }
+        replaceWithBackup(file, tmp);
+    }
+
+    /** Atomic-ish replace (backup the original first, never corrupt worlds). */
+    private static void replaceWithBackup(@NonNull File file, @NonNull File tmp)
+            throws IOException {
         File bak = new File(file.getParentFile(), file.getName() + ".bak");
         //noinspection ResultOfMethodCallIgnored
         if (bak.exists()) bak.delete();
