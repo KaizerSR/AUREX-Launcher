@@ -4,16 +4,21 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.text.TextUtils;
 import android.text.format.Formatter;
+import android.util.Log;
 import android.view.View;
 import android.webkit.MimeTypeMap;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -23,8 +28,12 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
+import net.kdt.pojavlaunch.UiMotion;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -46,7 +55,12 @@ public class FileBrowserActivity extends AppCompatActivity {
     public static final String EXTRA_START_DIR = "start_dir";
     public static final String EXTRA_TITLE = "title";
 
+    private static final String TAG = "FileBrowser";
+
     private final ExecutorService mLoader = Executors.newSingleThreadExecutor();
+    private final ExecutorService mCopier = Executors.newSingleThreadExecutor();
+    private final ActivityResultLauncher<String[]> mUploadLauncher = registerForActivityResult(
+            new ActivityResultContracts.OpenMultipleDocuments(), this::importFiles);
 
     private File mRoot;
     private File mCurrent;
@@ -55,6 +69,8 @@ public class FileBrowserActivity extends AppCompatActivity {
     private TextView mPathView;
     private RecyclerView mListView;
     private View mEmptyView;
+    private View mUploadButton;
+    private View mUploadProgress;
     private FileBrowserAdapter mAdapter;
 
     /** Opens {@code directory} in the built-in browser. */
@@ -86,6 +102,12 @@ public class FileBrowserActivity extends AppCompatActivity {
         mCurrent = start;
 
         findViewById(R.id.file_browser_back).setOnClickListener(v -> goUp());
+        mUploadButton = findViewById(R.id.file_browser_upload);
+        mUploadProgress = findViewById(R.id.file_browser_upload_progress);
+        mUploadButton.setOnClickListener(v -> mUploadLauncher.launch(new String[]{"*/*"}));
+
+        View root = findViewById(R.id.file_browser_root);
+        root.post(() -> UiMotion.revealScreen(root));
 
         mAdapter = new FileBrowserAdapter(new FileBrowserAdapter.Listener() {
             @Override
@@ -161,7 +183,9 @@ public class FileBrowserActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 if (token != mLoadToken || isFinishing() || isDestroyed()) return;
                 mAdapter.setItems(entries);
+                UiMotion.revealList(mListView);
                 mEmptyView.setVisibility(entries.isEmpty() ? View.VISIBLE : View.GONE);
+                if (entries.isEmpty()) UiMotion.fadeInDown(mEmptyView, 60L);
                 if (!readable) {
                     Toast.makeText(this, "This folder cannot be read",
                             Toast.LENGTH_SHORT).show();
@@ -277,9 +301,93 @@ public class FileBrowserActivity extends AppCompatActivity {
         return "application/octet-stream";
     }
 
+    // ---------------------------------------------------------------------
+    // Importing files into the folder on screen
+    // ---------------------------------------------------------------------
+
+    /** Copies the documents picked in the system picker into the current folder. */
+    private void importFiles(@Nullable List<Uri> uris) {
+        if (uris == null || uris.isEmpty() || mCurrent == null) return;
+        final File targetDir = mCurrent;
+        setUploading(true);
+        mCopier.execute(() -> {
+            int copied = 0;
+            for (Uri uri : uris) {
+                try {
+                    File destination = uniqueFile(targetDir, displayName(uri));
+                    try (InputStream in = getContentResolver().openInputStream(uri);
+                         OutputStream out = new FileOutputStream(destination)) {
+                        if (in == null) throw new java.io.IOException("No stream for " + uri);
+                        byte[] buffer = new byte[64 * 1024];
+                        int read;
+                        while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
+                    }
+                    copied++;
+                } catch (Throwable t) {
+                    Log.w(TAG, "Could not import " + uri, t);
+                }
+            }
+            final int result = copied;
+            runOnUiThread(() -> {
+                setUploading(false);
+                Toast.makeText(this,
+                        result == 0 ? "Nothing was imported"
+                                : result == 1 ? "File added" : result + " files added",
+                        Toast.LENGTH_SHORT).show();
+                if (result > 0 && targetDir.equals(mCurrent)) load(targetDir);
+            });
+        });
+    }
+
+    private String displayName(Uri uri) {
+        try (Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (index >= 0) {
+                    String name = cursor.getString(index);
+                    if (!TextUtils.isEmpty(name)) return name;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        String last = uri.getLastPathSegment();
+        return TextUtils.isEmpty(last) ? "imported-file" : last;
+    }
+
+    /** Never overwrites an existing file: appends " (n)" before the extension. */
+    private static File uniqueFile(File directory, String rawName) {
+        String name = rawName == null ? "imported-file"
+                : rawName.replace('/', '_').replace('\u0000', '_');
+        if (name.equals(".") || name.equals("..")) name = "imported-file";
+        File candidate = new File(directory, name);
+        if (!candidate.exists()) return candidate;
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        String extension = dot > 0 ? name.substring(dot) : "";
+        for (int i = 1; i < 1000; i++) {
+            candidate = new File(directory, base + " (" + i + ")" + extension);
+            if (!candidate.exists()) return candidate;
+        }
+        return new File(directory, System.currentTimeMillis() + "-" + name);
+    }
+
+    private void setUploading(boolean uploading) {
+        if (mUploadButton != null) mUploadButton.setEnabled(!uploading);
+        if (mUploadProgress == null) return;
+        if (uploading) {
+            mUploadProgress.setVisibility(View.VISIBLE);
+            mUploadProgress.setAlpha(0f);
+            mUploadProgress.animate().alpha(1f).setDuration(160L).start();
+        } else {
+            mUploadProgress.animate().alpha(0f).setDuration(120L)
+                    .withEndAction(() -> mUploadProgress.setVisibility(View.GONE)).start();
+        }
+    }
+
     @Override
     protected void onDestroy() {
         mLoader.shutdownNow();
+        mCopier.shutdownNow();
         super.onDestroy();
     }
 }

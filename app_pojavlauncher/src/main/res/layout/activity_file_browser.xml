@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/file_browser_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/zero_bg"
@@ -68,6 +69,32 @@
                 android:textColor="@color/zero_text_secondary"
                 android:textSize="10.5sp" />
         </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/file_browser_upload_progress"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginEnd="10dp"
+            android:indeterminateTint="@color/zero_text_primary"
+            android:visibility="gone" />
+
+        <FrameLayout
+            android:id="@+id/file_browser_upload"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_zero_btn_ghost"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="Upload files here">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_fs_upload"
+                app:tint="@color/zero_text_primary" />
+        </FrameLayout>
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
