@@ -22,6 +22,8 @@ import android.content.ServiceConnection;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
@@ -158,6 +160,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
     private QuickSettingSideDialog mQuickSettingSideDialog;
     /** MediaProjection consent launcher; the service starts when the user accepts. */
     private ActivityResultLauncher<Intent> mProjectionLauncher;
+    private ActivityResultLauncher<String> mRecordAudioPermissionLauncher;
     private net.kdt.pojavlaunch.performance.AndroidGameStateController mGameStateController;
     private boolean mFirstGameFramePresented;
     private final Runnable mFirstFrameWatcher=new Runnable(){@Override public void run(){if(isFinishing()||isDestroyed()||mFirstGameFramePresented)return;long frames=net.kdt.pojavlaunch.utils.FpsCounter.getTotalPresents();if(frames>0){mFirstGameFramePresented=true;if(mGameStateController!=null)mGameStateController.playing();if(mBootLog!=null)mBootLog.onGameVisible();return;}Tools.MAIN_HANDLER.postDelayed(this,250L);}};
@@ -1206,6 +1209,9 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
                     // start restores the overlay.
                     startRecordingOverlayTicker();
                 });
+        mRecordAudioPermissionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(),
+                granted -> launchProjectionConsent());
     }
 
     /**
@@ -1232,6 +1238,19 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
             ScreenCaptureService.stop(this);
             return;
         }
+        // Playback audio capture needs RECORD_AUDIO. Ask first, then open the
+        // projection consent dialog whether or not the user grants it: a denial
+        // simply records video only.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            mRecordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO);
+            return;
+        }
+        launchProjectionConsent();
+    }
+
+    private void launchProjectionConsent() {
         MediaProjectionManager manager =
                 (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
         if (manager == null) {

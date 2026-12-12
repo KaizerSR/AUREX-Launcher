@@ -2,10 +2,17 @@ package net.kdt.pojavlaunch.capture;
 
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioPlaybackCaptureConfiguration;
+import android.media.AudioRecord;
 import android.media.MediaCodec;
+import android.media.MediaCodecInfo;
 import android.media.MediaFormat;
 import android.media.MediaMuxer;
 import android.media.projection.MediaProjection;
+import android.os.Build;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.Surface;
 import android.view.View;
@@ -15,7 +22,11 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 
 /**
- * MediaProjection -> VirtualDisplay -> MediaCodec -> MediaMuxer.
+ * MediaProjection -> game view + playback audio -> MediaCodec -> MediaMuxer.
+ *
+ * <p>On API 29+ the game's audio playback is captured alongside the video
+ * through {@link AudioPlaybackCaptureConfiguration} and muxed as an AAC track;
+ * on older devices the recording stays video-only.
  *
  * <p>Writes to {@code .<name>.mp4.part} and only renames to the final file once
  * the muxer has been stopped cleanly, so a killed recording never shows up as a
@@ -26,10 +37,20 @@ public final class ScreenRecorder {
     private static final long DRAIN_TIMEOUT_US = 10_000L;
     private static final long DRAIN_JOIN_MS = 5_000L;
 
+    private static final int AUDIO_SAMPLE_RATE = 44100;
+    private static final int AUDIO_CHANNEL_COUNT = 2;
+    private static final int AUDIO_BIT_RATE = 128_000;
+    private static final int AUDIO_PCM_CHUNK_BYTES = 4096;
+    /** How long to wait for the AAC encoder to report its output format. */
+    private static final long AUDIO_FORMAT_TIMEOUT_MS = 2_000L;
+    /** How long to wait for the audio encoder to flush at the end. */
+    private static final long AUDIO_STOP_TIMEOUT_MS = 2_000L;
+
     private final MediaProjection projection;
     private final RecordingPlan plan;
     private final File target;
     private final File temp;
+    private final boolean captureAudio;
 
     private MediaCodec codec;
     private Surface inputSurface;
@@ -38,6 +59,19 @@ public final class ScreenRecorder {
     private Thread drainThread;
     private GameSurfaceFrameSource surfaceSource;
 
+    private AudioRecord audioRecord;
+    private MediaCodec audioCodec;
+    private int audioTrack = -1;
+    private long audioStartUs;
+    private long audioFramesConsumed;
+    private byte[] audioPcm;
+    private int audioPcmOffset;
+    private int audioPcmLength;
+    private final MediaCodec.BufferInfo audioInfo = new MediaCodec.BufferInfo();
+    private long audioFormatDeadline;
+    private boolean audioInputEosQueued;
+    private boolean audioDrainDone;
+
     private volatile boolean muxerStarted;
     private volatile int videoTrack = -1;
     private volatile Throwable lastError;
@@ -45,10 +79,12 @@ public final class ScreenRecorder {
     /** True when only the game view is encoded, never the launcher UI. */
     private volatile boolean clean;
 
-    public ScreenRecorder(MediaProjection projection, RecordingPlan plan, File target) {
+    public ScreenRecorder(MediaProjection projection, RecordingPlan plan, File target,
+                          boolean captureAudio) {
         this.projection = projection;
         this.plan = plan;
         this.target = target;
+        this.captureAudio = captureAudio;
         File parent = target.getParentFile();
         this.temp = new File(parent != null ? parent : new File("."),
                 "." + target.getName() + ".part");
@@ -64,6 +100,15 @@ public final class ScreenRecorder {
 
         muxer = new MediaMuxer(temp.getAbsolutePath(),
                 MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+
+        if (captureAudio) {
+            try {
+                startAudio();
+            } catch (Throwable t) {
+                Log.w(TAG, "Audio capture unavailable, recording video only", t);
+                releaseAudio();
+            }
+        }
 
         // Prefer grabbing the game view itself: the encoder then never receives
         // the touch controls, HUD or recording pill, so they can stay visible
@@ -171,7 +216,8 @@ public final class ScreenRecorder {
         } catch (Throwable ignored) {
         }
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-        while (true) {
+        boolean videoEos = false;
+        while (!videoEos) {
             int index;
             try {
                 index = codec.dequeueOutputBuffer(info, DRAIN_TIMEOUT_US);
@@ -183,42 +229,265 @@ public final class ScreenRecorder {
             if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                 try {
                     videoTrack = muxer.addTrack(codec.getOutputFormat());
-                    muxer.start();
-                    muxerStarted = true;
-                    Log.d(TAG, "Muxer started: " + muxerStarted);
+                    maybeStartMuxer();
                 } catch (Throwable t) {
                     lastError = t;
                     break;
                 }
-                continue;
-            }
-
-            if (index < 0) continue;
-
-            boolean codecConfig = (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0;
-            if (info.size > 0 && !codecConfig && muxerStarted && videoTrack >= 0) {
-                ByteBuffer buffer = null;
+            } else if (index >= 0) {
+                boolean codecConfig = (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0;
+                if (info.size > 0 && !codecConfig) writeSample(videoTrack, codec, index, info);
                 try {
-                    buffer = codec.getOutputBuffer(index);
+                    codec.releaseOutputBuffer(index, false);
                 } catch (Throwable ignored) {
                 }
-                if (buffer != null) {
-                    try {
-                        buffer.position(info.offset);
-                        buffer.limit(info.offset + info.size);
-                        muxer.writeSampleData(videoTrack, buffer, info);
-                    } catch (Throwable t) {
-                        lastError = t;
-                    }
-                }
+                if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) videoEos = true;
             }
 
+            serviceAudio();
+            if (lastError != null) break;
+        }
+        finishAudio();
+    }
+
+    /** Writes one encoded buffer to its muxer track, once that track is live. */
+    private void writeSample(int track, MediaCodec source, int index,
+                             MediaCodec.BufferInfo info) {
+        if (!muxerStarted || track < 0 || muxer == null) return;
+        ByteBuffer buffer = null;
+        try {
+            buffer = source.getOutputBuffer(index);
+        } catch (Throwable ignored) {
+        }
+        if (buffer == null) return;
+        try {
+            buffer.position(info.offset);
+            buffer.limit(info.offset + info.size);
+            muxer.writeSampleData(track, buffer, info);
+        } catch (Throwable t) {
+            lastError = t;
+        }
+    }
+
+    /**
+     * Starts the muxer once the video track exists and, when audio capture is
+     * live, its track has been registered too. Tracks can only be added before
+     * {@link MediaMuxer#start()}.
+     */
+    private void maybeStartMuxer() {
+        if (muxerStarted || muxer == null) return;
+        if (videoTrack < 0) return;
+        if (audioCodec != null && audioTrack < 0) return;
+        try {
+            muxer.start();
+            muxerStarted = true;
+            Log.d(TAG, "Muxer started (audio=" + (audioTrack >= 0) + ")");
+        } catch (Throwable t) {
+            lastError = t;
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Audio capture (drain thread)
+    // ---------------------------------------------------------------------
+
+    private void startAudio() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
+        AudioPlaybackCaptureConfiguration captureConfig =
+                new AudioPlaybackCaptureConfiguration.Builder(projection)
+                        .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
+                        .addMatchingUsage(AudioAttributes.USAGE_GAME)
+                        .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
+                        .build();
+        int minBuffer = AudioRecord.getMinBufferSize(AUDIO_SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_STEREO, AudioFormat.ENCODING_PCM_16BIT);
+        int bufferSize = Math.max(Math.max(minBuffer * 2, AUDIO_PCM_CHUNK_BYTES * 4), 16384);
+        AudioFormat audioFormat = new AudioFormat.Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(AUDIO_SAMPLE_RATE)
+                .setChannelMask(AudioFormat.CHANNEL_IN_STEREO)
+                .build();
+        audioRecord = new AudioRecord.Builder()
+                .setAudioPlaybackCaptureConfig(captureConfig)
+                .setAudioFormat(audioFormat)
+                .setBufferSizeInBytes(bufferSize)
+                .build();
+        if (audioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
+            throw new IllegalStateException("AudioRecord failed to initialize");
+        }
+        audioPcm = new byte[AUDIO_PCM_CHUNK_BYTES];
+
+        MediaFormat audioFormatInfo = MediaFormat.createAudioFormat(
+                "audio/mp4a-latm", AUDIO_SAMPLE_RATE, AUDIO_CHANNEL_COUNT);
+        audioFormatInfo.setInteger(MediaFormat.KEY_AAC_PROFILE,
+                MediaCodecInfo.CodecProfileLevel.AACObjectLC);
+        audioFormatInfo.setInteger(MediaFormat.KEY_BIT_RATE, AUDIO_BIT_RATE);
+        audioFormatInfo.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, AUDIO_PCM_CHUNK_BYTES);
+        audioCodec = MediaCodec.createEncoderByType("audio/mp4a-latm");
+        audioCodec.configure(audioFormatInfo, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+        audioCodec.start();
+
+        audioRecord.startRecording();
+        audioStartUs = System.nanoTime() / 1000L;
+        audioFramesConsumed = 0L;
+        audioFormatDeadline = SystemClock.uptimeMillis() + AUDIO_FORMAT_TIMEOUT_MS;
+        Log.i(TAG, "Playback audio capture started");
+    }
+
+    /** Feeds PCM and drains the AAC encoder; runs once per video drain tick. */
+    private void serviceAudio() {
+        if (audioCodec == null) return;
+        if (!muxerStarted && SystemClock.uptimeMillis() > audioFormatDeadline) {
+            Log.w(TAG, "AAC encoder never reported a format; recording video only");
+            releaseAudio();
+            maybeStartMuxer();
+            return;
+        }
+        feedAudio();
+        drainAudioOutput(!muxerStarted);
+    }
+
+    private void feedAudio() {
+        AudioRecord record = audioRecord;
+        if (record == null || audioPcm == null) return;
+
+        if (paused) {
+            // Keep the capture buffer fresh and advance the clock so audio
+            // resumes in sync with the paused video timeline.
+            int dropped = record.read(audioPcm, 0, audioPcm.length,
+                    AudioRecord.READ_NON_BLOCKING);
+            if (dropped > 0) {
+                audioFramesConsumed += dropped / (2 * AUDIO_CHANNEL_COUNT);
+            }
+            return;
+        }
+
+        if (audioPcmLength == 0) {
+            int read = record.read(audioPcm, 0, audioPcm.length,
+                    AudioRecord.READ_NON_BLOCKING);
+            if (read > 0) {
+                audioPcmOffset = 0;
+                audioPcmLength = read;
+            }
+        }
+        if (audioPcmLength <= 0) return;
+
+        int index = audioCodec.dequeueInputBuffer(0L);
+        if (index < 0) return;
+        ByteBuffer input = audioCodec.getInputBuffer(index);
+        if (input == null) {
+            audioCodec.queueInputBuffer(index, 0, 0, 0L, 0);
+            return;
+        }
+        int size = Math.min(input.capacity(), audioPcmLength);
+        input.clear();
+        input.put(audioPcm, audioPcmOffset, size);
+        long ptsUs = audioStartUs
+                + audioFramesConsumed * 1_000_000L / AUDIO_SAMPLE_RATE;
+        audioCodec.queueInputBuffer(index, 0, size, ptsUs, 0);
+        audioPcmOffset += size;
+        audioPcmLength -= size;
+        audioFramesConsumed += size / (2 * AUDIO_CHANNEL_COUNT);
+    }
+
+    private void drainAudioOutput(boolean discard) {
+        MediaCodec codec = audioCodec;
+        if (codec == null) return;
+        while (true) {
+            int index;
+            try {
+                index = codec.dequeueOutputBuffer(audioInfo, 0L);
+            } catch (Throwable t) {
+                lastError = t;
+                return;
+            }
+            if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                // The track must exist before the muxer starts, even if the
+                // samples produced this early are discarded.
+                if (audioTrack < 0 && muxer != null) {
+                    try {
+                        audioTrack = muxer.addTrack(codec.getOutputFormat());
+                        maybeStartMuxer();
+                    } catch (Throwable t) {
+                        lastError = t;
+                        return;
+                    }
+                }
+                continue;
+            }
+            if (index == MediaCodec.INFO_TRY_AGAIN_LATER) return;
+            if (index < 0) continue;
+
+            boolean codecConfig = (audioInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0;
+            boolean eos = (audioInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0;
+            if (!discard && audioInfo.size > 0 && !codecConfig) {
+                writeSample(audioTrack, codec, index, audioInfo);
+            }
             try {
                 codec.releaseOutputBuffer(index, false);
             } catch (Throwable ignored) {
             }
+            if (eos) {
+                audioDrainDone = true;
+                return;
+            }
+        }
+    }
 
-            if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
+    /** Stops capture, flushes the AAC encoder and releases its resources. */
+    private void finishAudio() {
+        if (audioCodec == null) return;
+        AudioRecord record = audioRecord;
+        if (record != null) {
+            try {
+                record.stop();
+            } catch (Throwable ignored) {
+            }
+        }
+        if (!audioInputEosQueued) {
+            audioInputEosQueued = true;
+            try {
+                int index = audioCodec.dequeueInputBuffer(200_000L);
+                if (index >= 0) {
+                    long ptsUs = audioStartUs
+                            + audioFramesConsumed * 1_000_000L / AUDIO_SAMPLE_RATE;
+                    audioCodec.queueInputBuffer(index, 0, 0, ptsUs,
+                            MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        long deadline = SystemClock.uptimeMillis() + AUDIO_STOP_TIMEOUT_MS;
+        while (!audioDrainDone && SystemClock.uptimeMillis() < deadline) {
+            drainAudioOutput(!muxerStarted);
+        }
+        releaseAudio();
+    }
+
+    private void releaseAudio() {
+        AudioRecord record = audioRecord;
+        audioRecord = null;
+        if (record != null) {
+            try {
+                record.stop();
+            } catch (Throwable ignored) {
+            }
+            try {
+                record.release();
+            } catch (Throwable ignored) {
+            }
+        }
+        MediaCodec codec = audioCodec;
+        audioCodec = null;
+        if (codec != null) {
+            try {
+                codec.stop();
+            } catch (Throwable ignored) {
+            }
+            try {
+                codec.release();
+            } catch (Throwable ignored) {
+            }
         }
     }
 
@@ -298,6 +567,7 @@ public final class ScreenRecorder {
     }
 
     private void release() {
+        releaseAudio();
         if (display != null) {
             try {
                 display.release();

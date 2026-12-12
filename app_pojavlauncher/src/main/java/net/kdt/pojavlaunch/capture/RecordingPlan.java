@@ -9,8 +9,8 @@ import android.util.Range;
 /**
  * Resolves the encoder, size, frame rate and bit rate for one recording.
  *
- * <p>Video only for v1: no audio pipeline, so the foreground service stays a
- * plain {@code mediaProjection} service with no microphone permission.
+ * <p>Video is the only thing planned here: audio (when enabled) is captured
+ * separately as AAC by {@link ScreenRecorder}.
  */
 public final class RecordingPlan {
     private static final String MIME_AVC = "video/avc";

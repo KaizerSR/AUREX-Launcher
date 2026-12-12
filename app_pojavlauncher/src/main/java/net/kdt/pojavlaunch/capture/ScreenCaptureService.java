@@ -1,13 +1,14 @@
 package net.kdt.pojavlaunch.capture;
 
+import android.Manifest;
 import android.app.Activity;
-import android.app.Notification;
-import android.app.NotificationChannel;
+import android.app.Notification;import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
@@ -30,8 +31,8 @@ import java.io.File;
 /**
  * Foreground {@code mediaProjection} service that owns the recording pipeline.
  *
- * <p>v1 is video only: the service never requests microphone or audio playback
- * capture, so its foreground type is just {@code mediaProjection}.
+ * <p>The recording is video plus, on API 29+ with the microphone permission
+ * granted, the game's audio playback (captured through the same projection).
  */
 public class ScreenCaptureService extends Service {
     public static final String ACTION_START = "net.kdt.pojavlaunch.capture.action.START";
@@ -180,7 +181,11 @@ public class ScreenCaptureService extends Service {
             };
             projection.registerCallback(projectionCallback, new Handler(Looper.getMainLooper()));
 
-            recorder = new ScreenRecorder(projection, plan, CapturePaths.newRecording(this));
+            boolean audioAllowed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                    && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                    == PackageManager.PERMISSION_GRANTED;
+            recorder = new ScreenRecorder(projection, plan, CapturePaths.newRecording(this),
+                    audioAllowed);
             recorder.start();
             final ScreenRecorder startedRecorder = recorder;
             sClean = recorder.isClean();

@@ -86,37 +86,37 @@ public class MicrosoftBackgroundLogin {
                 checkMcProfile(mcToken);
                 fetchOwnedItems(mcToken);
 
-                if (!hasProfile && doesOwnGame) {
+                if (!doesOwnGame) {
+                    // Never continue with a default account here: the user
+                    // signed in with Microsoft and must not silently end up
+                    // as a local "Steve" account.
+                    throw new PresentedException(R.string.minecraft_not_owned);
+                }
+                if (!hasProfile || mcName == null || mcUuid == null) {
                     throw new PresentedException(R.string.minecraft_no_username_set);
-                } else if (!doesOwnGame) {
-                    mcName = "Demo.Player";
-                    mcUuid = "00000000-0000-0000-0000-000000000000";
-                } else if (mcName == null || mcUuid == null)
-                    throw new IllegalStateException("This should never happen, please report this as a bug");
+                }
 
                 MinecraftAccount acc = MinecraftAccount.load(mcName);
                 if(acc == null) acc = new MinecraftAccount();
-                if (doesOwnGame) {
-                    acc.xuid = xsts[0];
-                    acc.clientToken = "0"; /* FIXME */
-                    acc.accessToken = mcToken;
-                    acc.username = mcName;
-                    acc.profileId = mcUuid;
-                    acc.isMicrosoft = true;
-                    acc.msaRefreshToken = msRefreshToken;
-                    acc.expiresAt = expiresAt;
-                    // Phase 9: cache the FULL premium skin (Mojang textures by
-                    // UUID) right at login, so the home 3D character and the 3D
-                    // head show the real skin on the very first frame — the
-                    // in-game skin was always right, the launcher just never
-                    // had the sheet on disk.
-                    try {
-                        acc.save(); // resolver reads the saved account kind
-                        java.io.File full = net.kdt.pojavlaunch.skins.SkinResolver.resolve(acc);
-                        if (full != null) net.kdt.pojavlaunch.ui.SkinHead3DRenderer.invalidate(acc.username);
-                    } catch (Throwable ignored) {}
-                    acc.updateSkinFace();
-                }
+                acc.xuid = xsts[0];
+                acc.clientToken = "0"; /* FIXME */
+                acc.accessToken = mcToken;
+                acc.username = mcName;
+                acc.profileId = mcUuid;
+                acc.isMicrosoft = true;
+                acc.msaRefreshToken = msRefreshToken;
+                acc.expiresAt = expiresAt;
+                // Phase 9: cache the FULL premium skin (Mojang textures by
+                // UUID) right at login, so the home 3D character and the 3D
+                // head show the real skin on the very first frame — the
+                // in-game skin was always right, the launcher just never
+                // had the sheet on disk.
+                try {
+                    acc.save(); // resolver reads the saved account kind
+                    java.io.File full = net.kdt.pojavlaunch.skins.SkinResolver.resolve(acc);
+                    if (full != null) net.kdt.pojavlaunch.ui.SkinHead3DRenderer.invalidate(acc.username);
+                } catch (Throwable ignored) {}
+                acc.updateSkinFace();
                 acc.save();
 
                 if(doneListener != null) {
@@ -304,7 +304,7 @@ public class MicrosoftBackgroundLogin {
             String jwtBody = jwtSignature.split("\\.")[1];
 
             String signature = new String(
-                    Base64.decode(jwtBody, Base64.DEFAULT),
+                    Base64.decode(jwtBody, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING),
                     StandardCharsets.UTF_8
             );
             JSONObject jsonSignature = new JSONObject(signature);
@@ -320,7 +320,8 @@ public class MicrosoftBackgroundLogin {
                         break;
                     case "product_game_pass_pc":
                     case "product_game_pass_ultimate":
-                        // TODO: Implement gamepass detection
+                        // PC Game Pass includes Java Edition.
+                        doesOwnGame = true;
                         break;
                     // idk, pad the LoC or sm
                     case "product_dungeons":
