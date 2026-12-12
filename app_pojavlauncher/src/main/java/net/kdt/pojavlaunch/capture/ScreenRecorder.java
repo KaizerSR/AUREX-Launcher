@@ -291,7 +291,7 @@ public final class ScreenRecorder {
     // Audio capture (drain thread)
     // ---------------------------------------------------------------------
 
-    private void startAudio() {
+    private void startAudio() throws Exception {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
         AudioPlaybackCaptureConfiguration captureConfig =
                 new AudioPlaybackCaptureConfiguration.Builder(projection)
