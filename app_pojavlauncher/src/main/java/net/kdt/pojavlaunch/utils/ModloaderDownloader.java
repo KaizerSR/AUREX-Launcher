@@ -90,8 +90,8 @@ public final class ModloaderDownloader {
                 continue;
             }
             // Mirror NeoForgeVersionListAdapter's mapping: 21.1.x -> MC 1.21.1,
-            // while modern versions are 26.x and map directly.
-            int[] mcKey = major < 25
+            // while year-based versions (26.x and up) map directly.
+            int[] mcKey = major < 26
                     ? new int[]{1, major, minor}
                     : new int[]{major, minor};
             int[] loaderKey = numericParts(full);

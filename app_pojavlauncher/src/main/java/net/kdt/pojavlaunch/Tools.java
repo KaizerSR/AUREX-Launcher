@@ -1757,10 +1757,29 @@ public final class Tools {
         String runtime = getSelectedRuntime(minecraftProfile);
         String profileRuntime = getRuntimeName(minecraftProfile.javaDir);
         Runtime pickedRuntime = MultiRTUtils.read(runtime);
-        if(runtime == null || pickedRuntime.javaVersion == 0 || pickedRuntime.javaVersion < targetJavaVersion) {
+        boolean needsChange = runtime == null || pickedRuntime.javaVersion == 0
+                || pickedRuntime.javaVersion < targetJavaVersion;
+        if (!needsChange && targetJavaVersion <= 8 && pickedRuntime.javaVersion > 8) {
+            // Legacy Minecraft (1.8.9 and older) breaks on modern JVMs even
+            // though the lower bound is satisfied. Prefer Java 8 exactly, then
+            // the lowest installed runtime so a 25-only device is not picked.
+            String java8 = MultiRTUtils.getExactJreName(8);
+            if (java8 != null) {
+                runtime = java8;
+            } else {
+                Runtime lowest = null;
+                for (Runtime candidate : MultiRTUtils.getInstalledRuntimes()) {
+                    if (candidate == null || candidate.javaVersion < 8) continue;
+                    if (lowest == null || candidate.javaVersion < lowest.javaVersion) lowest = candidate;
+                }
+                if (lowest != null) runtime = lowest.name;
+            }
+            profileRuntime = getRuntimeName(minecraftProfile.javaDir);
+        }
+        if (needsChange) {
             String preferredRuntime = MultiRTUtils.getNearestJreName(targetJavaVersion);
-            if(preferredRuntime == null) throw new RuntimeException("Failed to autopick runtime!");
-            if(profileRuntime != null) minecraftProfile.javaDir = Tools.LAUNCHERPROFILES_RTPREFIX+preferredRuntime;
+            if (preferredRuntime == null) throw new RuntimeException("Failed to autopick runtime!");
+            if (profileRuntime != null) minecraftProfile.javaDir = Tools.LAUNCHERPROFILES_RTPREFIX+preferredRuntime;
             runtime = preferredRuntime;
         }
         return runtime;

@@ -119,6 +119,17 @@ android {
         }
     }
 
+    // Ship one APK per CPU family next to the universal one, so 32-bit devices
+    // get a small download that only carries their own libraries.
+    splits {
+        abi {
+            enable true
+            reset()
+            include "arm64-v8a", "armeabi-v7a"
+            universalApk true
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix '.debug'

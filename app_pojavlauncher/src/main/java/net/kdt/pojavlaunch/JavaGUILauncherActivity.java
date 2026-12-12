@@ -258,14 +258,13 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                         + " for the .jar AWT shim (nearest was Java " + selectedJavaVersion + ")");
                 return compatibleRuntime;
             }
-            if (javaVersion > 17) {
-                // The installer itself truly needs a newer JVM than the shim supports.
-                finalErrorDialog(getString(R.string.execute_jar_incompatible_runtime, selectedJavaVersion));
-            } else {
-                // Shim-compatible .jar, but nothing <= 17 installed to run it with.
-                finalErrorDialog(getString(R.string.execute_jar_no_compatible_runtime));
-            }
-            return null;
+            // Nothing <= 17 is installed: try the nearest newer runtime
+            // instead of refusing outright. The AWT shim runs on newer JVMs
+            // in the rest of the app, so a hard failure here only blocks jars
+            // that might otherwise work.
+            Logger.appendToLog("Warning: no Java <= 17 runtime installed; trying "
+                    + selectedRuntime.name + " (Java " + selectedRuntime.javaVersion + ")");
+            return selectedRuntime;
         }
         return selectedRuntime;
     }
@@ -320,6 +319,29 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         return null;
     }
 
+    /** Splits a javaArgs string on spaces while keeping quoted groups intact. */
+    private static List<String> splitArgs(String args) {
+        List<String> out = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean quoted = false;
+        for (int i = 0; i < args.length(); i++) {
+            char c = args.charAt(i);
+            if (c == '"') {
+                quoted = !quoted;
+                current.append(c);
+            } else if (c == ' ' && !quoted) {
+                if (current.length() > 0) {
+                    out.add(current.toString());
+                    current.setLength(0);
+                }
+            } else {
+                current.append(c);
+            }
+        }
+        if (current.length() > 0) out.add(current.toString());
+        return out;
+    }
+
     private void startModInstaller(File modFile, String javaArgs) {
         startModInstaller(modFile, javaArgs, false);
     }
@@ -328,19 +350,24 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         new Thread(() -> {
             try {
                 // Maybe replace with more advanced arg parsing logic later
-                List<String> argList = javaArgs != null ? Arrays.asList(javaArgs.split(" ")) : null;
+                List<String> argList = javaArgs != null ? splitArgs(javaArgs) : null;
                 File selectedMod = modFile;
                 if(selectedMod == null && argList != null) {
                     // If modFile is not specified directly, try to extract the -jar argument from the javaArgs
                     selectedMod = findModPath(argList);
                 }
+                // Installer hand-offs (OptiFine, Forge...) are jars whose manifest
+                // may point at old bytecode while newer classes are loaded at run
+                // time, so scan the whole archive like a direct .jar launch.
+                final boolean scanEveryClass = directJar
+                        || (javaArgs != null && javaArgs.contains("-javaagent:"));
                 Runtime selectedRuntime;
                 if(selectedMod == null || DEFAULT_PREF.getBoolean("disable_autojre_select", false)) {
                     // If we are unable to find out the path to the mod or the user explicitly desires so, we use the default runtime
                     selectedRuntime = MultiRTUtils.forceReread(LauncherPreferences.PREF_DEFAULT_RUNTIME);
                 }else {
                     // Autoselect it properly in the other case.
-                    selectedRuntime = selectRuntime(selectedMod, directJar);
+                    selectedRuntime = selectRuntime(selectedMod, scanEveryClass);
                     // If the selection failed, just return. The autoselect function has already shown the dialog.
                     if(selectedRuntime == null) return;
                 }

@@ -1096,7 +1096,9 @@ public class VersionCreateFragment extends Fragment implements CropperUtils.Crop
         String[] parts = neoforge.split("\\.");
         if (parts.length < 2) return neoforge;
         try {
-            if (Integer.parseInt(parts[1]) < 25) return "1." + parts[0] + "." + parts[1];
+            // Legacy builds are 21.1.x for MC 1.21.1; year-based Minecraft
+            // versions use 26.4.x directly. The first component decides.
+            if (Integer.parseInt(parts[0]) < 26) return "1." + parts[0] + "." + parts[1];
             return parts[0] + "." + parts[1];
         } catch (NumberFormatException e) {
             return parts[0] + "." + parts[1];

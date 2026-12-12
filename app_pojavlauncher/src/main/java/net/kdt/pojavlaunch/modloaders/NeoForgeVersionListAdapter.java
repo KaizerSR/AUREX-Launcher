@@ -26,7 +26,9 @@ public class NeoForgeVersionListAdapter extends BaseExpandableListAdapter implem
             String[] parts = version.split("\\.");
             String gameVersion;
             try {
-                if (Integer.parseInt(parts[1]) < 25) { // Actual logic for normal mcvers
+                // Legacy builds are 21.1.x for MC 1.21.1; year-based Minecraft
+                // versions use 26.4.x directly. The first component decides.
+                if (Integer.parseInt(parts[0]) < 26) {
                     gameVersion = "1." + parts[0] + "." + parts[1];
                 } else gameVersion = parts[0] + "." + parts[1];
             } catch (NumberFormatException ignored) {
