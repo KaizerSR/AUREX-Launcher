@@ -233,7 +233,7 @@ public class ShortcutActivity extends Activity {
                         R.string.shortcut_folder_missing, Toast.LENGTH_SHORT).show();
                 return false;
             }
-            Tools.openPath(this, gameDir, false);
+            net.kdt.pojavlaunch.filemanager.FileBrowserActivity.open(this, gameDir);
             return true;
         } catch (Exception e) {
             Log.w(TAG, "Failed to open game folder", e);

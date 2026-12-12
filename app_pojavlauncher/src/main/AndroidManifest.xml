@@ -64,6 +64,12 @@
             android:launchMode="singleTop"
             android:screenOrientation="sensorLandscape" />
 
+        <!-- In-app file browser for the "open game folder" actions. -->
+        <activity
+            android:name=".filemanager.FileBrowserActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape" />
+
         <meta-data
             android:name="android.max_aspect"
             android:value="ratio_float" />

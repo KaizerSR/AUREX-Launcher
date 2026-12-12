@@ -2140,7 +2140,7 @@ public class LauncherHomeFragment extends Fragment implements DragTutorialHost {
             if (!gameDir.exists()) {
                 gameDir.mkdirs();
             }
-            Tools.openPath(ctx, gameDir, false);
+            net.kdt.pojavlaunch.filemanager.FileBrowserActivity.open(ctx, gameDir);
         } catch (Throwable t) {
             Toast.makeText(ctx, "Unable to open game folder", Toast.LENGTH_SHORT).show();
         }
