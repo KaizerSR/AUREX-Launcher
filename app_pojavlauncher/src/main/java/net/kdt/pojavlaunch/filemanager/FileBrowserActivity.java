@@ -7,7 +7,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.text.format.DateFormat;
 import android.text.format.Formatter;
 import android.view.View;
 import android.webkit.MimeTypeMap;
@@ -233,8 +232,8 @@ public class FileBrowserActivity extends AppCompatActivity {
     }
 
     private void showProperties(File file) {
-        String modified = DateFormat.getDateTimeInstance(
-                DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(file.lastModified()));
+        String modified = new java.text.SimpleDateFormat("MMM d, yyyy HH:mm", Locale.US)
+                .format(new Date(file.lastModified()));
         String message = file.getAbsolutePath()
                 + "\n\n" + (file.isDirectory() ? "Folder"
                         : Formatter.formatFileSize(this, file.length()))
