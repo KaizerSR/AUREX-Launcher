@@ -23,7 +23,7 @@ import org.lwjgl.glfw.CallbackBridge;
 import java.util.function.Consumer;
 
 @RequiresApi(api = Build.VERSION_CODES.O)
-public class AndroidPointerCapture implements ViewTreeObserver.OnWindowFocusChangeListener, View.OnCapturedPointerListener, GrabListener, SharedPreferences.OnSharedPreferenceChangeListener {
+public class AndroidPointerCapture implements ViewTreeObserver.OnWindowFocusChangeListener, View.OnCapturedPointerListener, View.OnFocusChangeListener, GrabListener, SharedPreferences.OnSharedPreferenceChangeListener {
     private static final float TOUCHPAD_SCROLL_THRESHOLD = 1;
     private final AbstractTouchpad mTouchpad;
     private final View mHostView;
@@ -39,6 +39,7 @@ public class AndroidPointerCapture implements ViewTreeObserver.OnWindowFocusChan
         this.mTouchpad = touchpad;
         this.mHostView = hostView;
         hostView.setOnCapturedPointerListener(this);
+        hostView.setOnFocusChangeListener(this);
         hostView.getViewTreeObserver().addOnWindowFocusChangeListener(this);
         DEFAULT_PREF.registerOnSharedPreferenceChangeListener(this);
         CallbackBridge.addGrabListener(this);
@@ -75,12 +76,22 @@ public class AndroidPointerCapture implements ViewTreeObserver.OnWindowFocusChan
         }
         if (mHostView.hasPointerCapture()) {
             enableTouchpadIfNecessary();
+            return;
         }
-        if (!mHostView.hasWindowFocus()) {
+        if (!mHostView.hasWindowFocus()) return;
+        if (!mHostView.hasFocus()) {
+            // Captured pointer events go to the focused view, so focus the game
+            // surface first; onFocusChange() retries the capture afterwards.
             mHostView.requestFocus();
-        } else {
-            mHostView.requestPointerCapture();
+            return;
         }
+        mHostView.requestPointerCapture();
+    }
+
+    @Override
+    public void onFocusChange(View v, boolean hasFocus) {
+        if (hasFocus) handleAutomaticCapture();
+        else mHostView.releasePointerCapture();
     }
 
     @Override
@@ -109,10 +120,10 @@ public class AndroidPointerCapture implements ViewTreeObserver.OnWindowFocusChan
             return processAndSendMotionEvent(event);
         }
         // If it's not a trackball, it's likely a touchpad and needs tracking like a touchscreen.
-        processBatchEvents(event, MotionEvent.AXIS_X, MotionEvent.AXIS_Y, mPointerTracker::trackEvent);
-        // Touchscreens should never be using relative axis...right? Well it's an easy fix if there's
-        // a bug report!
-        mPointerTracker.trackEvent(event); // This also updates the mVector variable.
+        // trackEvent() computes the delta from the previous position, so feeding the
+        // historical samples first would consume the motion and leave only the last
+        // segment in mVector. One call covers the whole batch.
+        mPointerTracker.trackEvent(event);
         return processAndSendMotionEvent(event);
     }
 
@@ -181,7 +192,8 @@ public class AndroidPointerCapture implements ViewTreeObserver.OnWindowFocusChan
         }
     }
 
-    private void checkSameDevice(InputDevice inputDevice) {
+    private void checkSameDevice(@Nullable InputDevice inputDevice) {
+        if (inputDevice == null) return;
         int newIdentifier = inputDevice.getId();
         if(mInputDeviceIdentifier != newIdentifier) {
             reinitializeDeviceSpecificProperties(inputDevice);
@@ -198,15 +210,14 @@ public class AndroidPointerCapture implements ViewTreeObserver.OnWindowFocusChan
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
-        if (!CallbackBridge.isGrabbing() // Only capture if not in menu and user said so
-        && !PREF_MOUSE_GRAB_FORCE) {
-            return;
-        }
-        if (hasFocus && Tools.isAndroid8OrHigher()) mHostView.requestPointerCapture();
+        if (hasFocus) handleAutomaticCapture();
     }
 
     public void detach() {
         mHostView.setOnCapturedPointerListener(null);
+        mHostView.setOnFocusChangeListener(null);
         mHostView.getViewTreeObserver().removeOnWindowFocusChangeListener(this);
+        DEFAULT_PREF.unregisterOnSharedPreferenceChangeListener(this);
+        CallbackBridge.removeGrabListener(this);
     }
 }

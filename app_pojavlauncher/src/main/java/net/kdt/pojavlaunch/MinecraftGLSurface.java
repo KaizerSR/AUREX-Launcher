@@ -248,7 +248,10 @@ public class MinecraftGLSurface extends View implements GrabListener, DirectGame
             ((ViewGroup)getParent()).addView(textureView);
         }
 
-
+        // Pointer capture is delivered to the focused view, so make sure the
+        // game surface (and not a drawer/chat widget) owns focus.
+        setFocusableInTouchMode(true);
+        requestFocus();
     }
 
     /**

@@ -74,13 +74,53 @@ public class CallbackBridge {
     }
 
 
+    /** Aggregate Android button state mirrored into SDL. */
+    private static int sSdlButtonState;
+    /** Last absolute cursor position, used to derive SDL relative deltas. */
+    private static float sSdlLastX, sSdlLastY;
+    private static boolean sSdlHasLastPosition;
+    private static boolean sSdlLastRelative;
+
+    /** Maps a GLFW mouse button index to the Android MotionEvent button bitmask. */
+    private static int sdlButtonMask(int glfwButton) {
+        switch (glfwButton) {
+            case 0: return MotionEvent.BUTTON_PRIMARY;
+            case 1: return MotionEvent.BUTTON_SECONDARY;
+            case 2: return MotionEvent.BUTTON_TERTIARY;
+            case 3: return MotionEvent.BUTTON_BACK;
+            case 4: return MotionEvent.BUTTON_FORWARD;
+            default: return 0;
+        }
+    }
+
+    private static float toSdlWindowCoordinate(float value) {
+        float scale = LauncherPreferences.PREF_SCALE_FACTOR;
+        return scale > 0f ? value / scale : value;
+    }
+
     public static void sendCursorPos(float x, float y) {
         mouseX = x;
         mouseY = y;
         nativeSendCursorPos(mouseX, mouseY);
-        // HOVER_MOVE and MOVE are equivalent in SDL
-        if (MinecraftGLSurface.sdlEnabled)
-            SDLActivity.onNativeMouse(0, MotionEvent.ACTION_MOVE, x, y, false);
+        if (!MinecraftGLSurface.sdlEnabled) return;
+        // HOVER_MOVE and MOVE are equivalent in SDL. While the pointer is
+        // grabbed (in game) SDL is in relative mode and only accepts deltas;
+        // in menus it wants window pixels.
+        boolean relative = isGrabbing();
+        if (relative != sSdlLastRelative) {
+            // Entering or leaving pointer grab: the next position is not a
+            // meaningful delta from the menu cursor (or vice versa).
+            sSdlHasLastPosition = false;
+            sSdlLastRelative = relative;
+        }
+        float sdlX = relative ? (sSdlHasLastPosition ? x - sSdlLastX : 0f)
+                : toSdlWindowCoordinate(x);
+        float sdlY = relative ? (sSdlHasLastPosition ? y - sSdlLastY : 0f)
+                : toSdlWindowCoordinate(y);
+        sSdlLastX = x;
+        sSdlLastY = y;
+        sSdlHasLastPosition = true;
+        SDLActivity.onNativeMouse(0, MotionEvent.ACTION_MOVE, sdlX, sdlY, relative);
     }
 
     /**
@@ -178,8 +218,20 @@ public class CallbackBridge {
         InputHudListener hud = sInputHudListener;
         if (hud != null) hud.onMouseEvent(button, isDown);
         nativeSendMouseButton(button, isDown ? 1 : 0, modifiers);
-        if (MinecraftGLSurface.sdlEnabled)
-            SDLActivity.onNativeMouse(button, isDown ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_UP, mouseX, mouseY, false);
+        if (!MinecraftGLSurface.sdlEnabled) return;
+        int mask = sdlButtonMask(button);
+        if (mask == 0) return;
+        // SDL's Android glue expects the aggregate MotionEvent button state
+        // (BUTTON_PRIMARY is 1), not the GLFW index: index 0 means "no button"
+        // and SDL drops the event entirely.
+        if (isDown) sSdlButtonState |= mask;
+        else sSdlButtonState &= ~mask;
+        boolean relative = isGrabbing();
+        SDLActivity.onNativeMouse(sSdlButtonState,
+                isDown ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_UP,
+                relative ? 0f : toSdlWindowCoordinate(mouseX),
+                relative ? 0f : toSdlWindowCoordinate(mouseY),
+                relative);
     }
 
     public static void sendMouseKeycode(int keycode) {
