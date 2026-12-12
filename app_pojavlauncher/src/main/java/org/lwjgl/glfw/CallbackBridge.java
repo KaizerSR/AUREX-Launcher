@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 
 import org.libsdl.app.SDL;
 import org.libsdl.app.SDLActivity;
+import org.libsdl.app.SDLInputConnection;
 import org.libsdl.app.SDLSurface;
 
 import java.lang.ref.WeakReference;
@@ -109,6 +110,10 @@ public class CallbackBridge {
             InputHudListener hud = sInputHudListener;
             if (hud != null) hud.onKeyEvent(keycode, isDown);
             nativeSendKey(keycode, scancode, isDown ? 1 : 0, modifiers);
+            // SDL-based Minecraft versions poll SDL events, not the GLFW queue,
+            // so mirror the key into SDL as well. GLFW-only versions never set
+            // sdlEnabled and keep the old path.
+            if (MinecraftGLSurface.sdlEnabled) sendSdlKeycode(keycode, keychar, isDown);
         }
         // Only controlmaps goes through here, that means we need to block ISOControl or else
         // Minecraft tries to type :TAB: as a character in chat, fails, and then ignores the key,
@@ -125,6 +130,23 @@ public class CallbackBridge {
         // See net/kdt/pojavlaunch/customcontrols/keyboard/TouchCharInput.java#L147 (onTextChanged)
         nativeSendCharMods(keychar,modifiers);
         nativeSendChar(keychar);
+        if (MinecraftGLSurface.sdlEnabled) {
+            SDLInputConnection.nativeCommitText(String.valueOf(keychar), 1);
+        }
+    }
+
+    /** Mirrors a GLFW key into SDL for Minecraft versions that poll SDL events. */
+    private static void sendSdlKeycode(int keycode, char keychar, boolean isDown) {
+        int androidKeycode = EfficientAndroidLWJGLKeycode.getAndroidKeycode(keycode);
+        if (androidKeycode == 0) return;
+        if (isDown) {
+            SDLActivity.onNativeKeyDown(androidKeycode);
+            if (!Character.isISOControl(keychar) && keychar != '\u0000') {
+                SDLInputConnection.nativeCommitText(String.valueOf(keychar), 1);
+            }
+        } else {
+            SDLActivity.onNativeKeyUp(androidKeycode);
+        }
     }
 
     public static void sendKeyPress(int keyCode, int modifiers, boolean status) {
@@ -167,6 +189,10 @@ public class CallbackBridge {
     
     public static void sendScroll(double xoffset, double yoffset) {
         nativeSendScroll(xoffset, yoffset);
+        if (MinecraftGLSurface.sdlEnabled) {
+            SDLActivity.onNativeMouse(0, MotionEvent.ACTION_SCROLL,
+                    (float) xoffset, (float) yoffset, false);
+        }
     }
 
     public static void sendUpdateWindowSize(int w, int h) {

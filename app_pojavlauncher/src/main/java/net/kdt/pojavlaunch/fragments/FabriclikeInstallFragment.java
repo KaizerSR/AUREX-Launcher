@@ -374,17 +374,14 @@ public abstract class FabriclikeInstallFragment extends Fragment implements Modl
         }, "zero-latest-loader").start();
     }
 
-    /** Newest stable game version the launcher can actually start (26.4+ is blocked). */
+    /** Newest stable game version offered by the loader metadata. */
     private static String newestStableVersion(FabricVersion[] versions) {
         if (versions == null) return null;
         for (FabricVersion v : versions) {
-            if (v != null && v.stable
-                    && !ModloaderDownloader.isBlockedMinecraftVersion(v.version)) return v.version;
+            if (v != null && v.stable) return v.version;
         }
         for (FabricVersion v : versions) {
-            if (v != null && !ModloaderDownloader.isBlockedMinecraftVersion(v.version)) {
-                return v.version;
-            }
+            if (v != null) return v.version;
         }
         return null;
     }

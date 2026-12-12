@@ -7,18 +7,15 @@ import net.kdt.pojavlaunch.modloaders.ForgeUtils;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * UI-free facade over the four loader metadata endpoints the app already uses.
  *
  * <p>The fragments keep using their existing DownloadTask classes; this class only
- * resolves the newest launchable version so a "Download Latest" button can reuse
+ * resolves the newest version so a "Download Latest" button can reuse
  * that flow unchanged.
  *
- * <p>"Launchable" means the same 26.4+ rule as {@code Tools.launchMinecraft()}.
- * The Forge/NeoForge metadata is not chronologically ordered, so the newest entry
+ * <p>The Forge/NeoForge metadata is not chronologically ordered, so the newest entry
  * is selected by comparing parsed version numbers instead of position.
  */
 public final class ModloaderDownloader {
@@ -48,7 +45,7 @@ public final class ModloaderDownloader {
         return FabriclikeUtils.QUILT_UTILS.downloadLoaderVersions(mcVersion);
     }
 
-    /** Newest Forge build whose Minecraft component is not 26.4+. */
+    /** Newest Forge build. */
     public static String latestForgeVersion(List<String> versions) {
         if (versions == null) return null;
         String best = null;
@@ -60,7 +57,6 @@ public final class ModloaderDownloader {
             if (dash <= 0) continue;
             String mc = full.substring(0, dash);
             String loader = full.substring(dash + 1);
-            if (isBlockedMinecraftVersion(mc)) continue;
             int[] mcKey = numericParts(mc);
             int[] loaderKey = numericParts(loader);
             if (best == null
@@ -75,7 +71,7 @@ public final class ModloaderDownloader {
         return best;
     }
 
-    /** Newest NeoForge build whose Minecraft component is not 26.4+. */
+    /** Newest NeoForge build. */
     public static String latestNeoForgeVersion(List<String> versions) {
         if (versions == null) return null;
         String best = null;
@@ -98,9 +94,6 @@ public final class ModloaderDownloader {
             int[] mcKey = major < 25
                     ? new int[]{1, major, minor}
                     : new int[]{major, minor};
-            // 26.4+ is detectable in the raw string; ignore loader-only numbers
-            // by checking before the MC key is used.
-            if (isBlockedMinecraftVersion(full)) continue;
             int[] loaderKey = numericParts(full);
             if (best == null
                     || compareParts(mcKey, bestMc) > 0
@@ -112,24 +105,6 @@ public final class ModloaderDownloader {
             }
         }
         return best;
-    }
-
-    /**
-     * Same 26.4+ rule as {@code Tools.launchMinecraft()}.
-     *
-     * <p>Callers pass either a Minecraft version ("1.21.1", "26.4") or a full
-     * NeoForge string ("26.4.0.21"). Never pass a Forge {@code mc-loader} id here,
-     * because the loader build (47.x-67.x) would look like a future game version.
-     */
-    public static boolean isBlockedMinecraftVersion(String version) {
-        if (version == null) return false;
-        Matcher m = Pattern.compile("(\\d+)\\.(\\d+)").matcher(version);
-        while (m.find()) {
-            int major = Integer.parseInt(m.group(1));
-            int minor = Integer.parseInt(m.group(2));
-            if (major >= 26 && major < 30 && (major > 26 || minor >= 4)) return true;
-        }
-        return false;
     }
 
     /** Parses the leading dotted numeric components of a version string. */

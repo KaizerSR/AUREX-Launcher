@@ -238,6 +238,19 @@ public class EfficientAndroidLWJGLKeycode {
         return 0;
     }
 
+    /**
+     * Reverse of the built-in table: turns a GLFW keycode back into the Android
+     * keycode SDL expects.
+     *
+     * @return the matching Android keycode, or 0 when the key is unmapped
+     */
+    public static int getAndroidKeycode(int lwjglKey) {
+        for (int i = 0; i < sLwjglKeycodes.length; i++) {
+            if (sLwjglKeycodes[i] == lwjglKey) return sAndroidKeycodes[i];
+        }
+        return 0;
+    }
+
     private static void add(int androidKeycode, short LWJGLKeycode){
         sAndroidKeycodes[mTmpCount] = androidKeycode;
         sLwjglKeycodes[mTmpCount] = LWJGLKeycode;
