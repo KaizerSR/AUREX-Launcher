@@ -121,8 +121,9 @@ public class JREUtils {
         for(File f : locateLibs(new File(jreHome, Tools.DIRNAME_HOME_JRE))) {
             dlopen(f.getAbsolutePath());
         }
-        dlopen(NATIVE_LIB_DIR + "/libopenal.so");
-    }
+        // libopenal.so ships with the LWJGL natives (extracted to the game data
+        // dir), not in the APK's lib directory.
+        dlopen(findInLdLibPath("libopenal.so"));    }
 
     public static void redirectAndPrintJRELog() {
 
