@@ -18,7 +18,7 @@ public final class OptiFineDownloader {
         return OptiFineUtils.downloadOptiFineVersions();
     }
 
-    /** Newest OptiFine build for a launchable Minecraft version. */
+    /** Newest OptiFine build. */
     public static OptiFineUtils.OptiFineVersion latest(
             OptiFineUtils.OptiFineVersions versions) {
         if (versions == null || versions.optifineVersions == null) return null;
@@ -26,7 +26,6 @@ public final class OptiFineDownloader {
             if (group == null) continue;
             for (OptiFineUtils.OptiFineVersion v : group) {
                 if (v == null || v.downloadUrl == null) continue;
-                if (ModloaderDownloader.isBlockedMinecraftVersion(v.minecraftVersion)) continue;
                 return v;
             }
         }

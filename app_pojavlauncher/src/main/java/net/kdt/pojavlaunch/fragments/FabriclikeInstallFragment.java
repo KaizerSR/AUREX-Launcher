@@ -338,7 +338,7 @@ public abstract class FabriclikeInstallFragment extends Fragment implements Modl
             return;
         }
         String selected = mSelectedGameVersion;
-        if (selected == null || ModloaderDownloader.isBlockedMinecraftVersion(selected)) {
+        if (selected == null) {
             selected = newestStableVersion(mGameVersionArray);
         }
         final String mc = selected;
