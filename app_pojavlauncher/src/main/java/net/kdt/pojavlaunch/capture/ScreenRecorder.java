@@ -354,9 +354,9 @@ public final class ScreenRecorder {
         if (paused) {
             // Keep the capture buffer fresh and advance the clock so audio
             // resumes in sync with the paused video timeline.
-            int dropped = record.read(audioPcm, 0, audioPcm.length,
-                    AudioRecord.READ_NON_BLOCKING);
-            if (dropped > 0) {
+            int dropped;
+            while ((dropped = record.read(audioPcm, 0, audioPcm.length,
+                    AudioRecord.READ_NON_BLOCKING)) > 0) {
                 audioFramesConsumed += dropped / (2 * AUDIO_CHANNEL_COUNT);
             }
             return;
