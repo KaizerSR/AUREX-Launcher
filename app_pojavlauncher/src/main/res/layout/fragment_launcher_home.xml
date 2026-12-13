@@ -923,7 +923,7 @@
                                 android:textSize="12sp" />
                         </LinearLayout>
 
-                        <!-- Run a standalone .jar (installer, server tool, ...) -->
+                        <!-- Run a standalone .jar (hidden until v1.3.0 Caciocavallo fix) -->
                         <LinearLayout
                             android:id="@+id/lh_quick_runjar"
                             android:layout_width="wrap_content"
@@ -933,7 +933,8 @@
                             android:focusable="true"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
-                            android:paddingHorizontal="14dp">
+                            android:paddingHorizontal="14dp"
+                            android:visibility="gone">
 
                             <ImageView
                                 android:layout_width="15dp"

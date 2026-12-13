@@ -109,8 +109,10 @@ public class ProfileTypeSelectFragment extends Fragment {
         setupTouchAnimation(b);
 
         b = view.findViewById(R.id.jar_import_profile);
-        b.setOnClickListener(v -> net.kdt.pojavlaunch.Tools.installMod(requireActivity(), false));
-        setupTouchAnimation(b);
+        if (b != null) {
+            b.setVisibility(View.GONE);
+            b.setOnClickListener(v -> net.kdt.pojavlaunch.Tools.installMod(requireActivity(), false));
+        }
 
         b = view.findViewById(R.id.modded_profile_fabric);
         b.setOnClickListener(v -> tryInstall(FabricInstallFragment.class, FabricInstallFragment.TAG));

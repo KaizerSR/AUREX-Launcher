@@ -315,15 +315,17 @@ public class LauncherActivity extends BaseActivity {
             }
         }
 
-        // Begin the LAUNCH sequence — phases now drive a premium launch overlay
-        // that is completely separate from the download experience.
-        net.kdt.pojavlaunch.launch.LaunchTracker.begin(prof.name, normalizedVersionId);
-        new MinecraftDownloader().start(
-                this,
-                mcVersion,
-                normalizedVersionId,
-                new ContextAwareDoneListener(this, normalizedVersionId)
-        );
+        final Runnable proceedLaunch = () -> {
+            net.kdt.pojavlaunch.launch.LaunchTracker.begin(prof.name, normalizedVersionId);
+            new MinecraftDownloader().start(
+                    this,
+                    mcVersion,
+                    normalizedVersionId,
+                    new ContextAwareDoneListener(this, normalizedVersionId)
+            );
+        };
+        net.kdt.pojavlaunch.launch.LaunchFlightCheck.run(
+                this, prof, normalizedVersionId, mcVersion, proceedLaunch);
         return false;
     };
 

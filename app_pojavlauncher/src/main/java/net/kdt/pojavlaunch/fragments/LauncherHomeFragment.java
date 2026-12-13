@@ -324,10 +324,8 @@ public class LauncherHomeFragment extends Fragment implements DragTutorialHost {
             }
         });
         if (qRunJar != null) {
-            qRunJar.setOnClickListener(v -> {
-                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                pickJarToRun();
-            });
+            qRunJar.setVisibility(View.GONE);
+            qRunJar.setOnClickListener(v -> showRunJarDisabledToast());
         }
         UiMotion.pressFeedback(qRenderer, qPerf, qOptions, qServers, qRunJar);
 
@@ -1823,43 +1821,21 @@ public class LauncherHomeFragment extends Fragment implements DragTutorialHost {
         MinecraftOptionsDialog.show(this, p);
     }
 
+    private void showRunJarDisabledToast() {
+        Context ctx = getContext();
+        if (ctx != null) {
+            Toast.makeText(ctx, "Run .jar is moving to v1.3.0 — GUI installers are temporarily disabled", Toast.LENGTH_LONG).show();
+        }
+    }
+
     /** Open the system picker for a standalone executable .jar. */
     private void pickJarToRun() {
-        mRunJarPicker.launch(new String[]{"application/java-archive", "*/*"});
+        showRunJarDisabledToast();
     }
 
     private void onRunJarPicked(@Nullable Uri uri) {
         if (uri == null || !isAdded()) return;
-        final Context appContext = requireContext().getApplicationContext();
-        final Activity activity = requireActivity();
-        final ProgressDialog waiting = Tools.getWaitingDialog(activity, R.string.multirt_progress_caching);
-        PojavApplication.sExecutorService.execute(() -> {
-            File output = new File(Tools.DIR_CACHE, "temp_execute.jar");
-            boolean copied = false;
-            try (InputStream in = appContext.getContentResolver().openInputStream(uri);
-                 FileOutputStream out = new FileOutputStream(output)) {
-                if (in == null) throw new IOException("No content stream for " + uri);
-                byte[] buffer = new byte[64 * 1024];
-                int read;
-                while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
-                copied = true;
-            } catch (IOException e) {
-                Log.w(TAG, "Could not cache the selected .jar", e);
-            }
-            final boolean didCopy = copied;
-            activity.runOnUiThread(() -> {
-                waiting.dismiss();
-                if (!didCopy) {
-                    Toast.makeText(appContext, R.string.execute_jar_failed_to_read_file,
-                            Toast.LENGTH_LONG).show();
-                    return;
-                }
-                Intent intent = new Intent(appContext, JavaGUILauncherActivity.class);
-                intent.putExtra(JavaGUILauncherActivity.INTENT_EXTRA_JAR_PATH, output.getAbsolutePath());
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                appContext.startActivity(intent);
-            });
-        });
+        showRunJarDisabledToast();
     }
 
     private void showQuickRendererPicker() {

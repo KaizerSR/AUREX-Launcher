@@ -216,10 +216,9 @@ public class MainMenuFragment extends Fragment {
                 openPane(SkinLibraryOverviewFragment.class, SkinLibraryOverviewFragment.TAG, null));
 
         if (mInstallJarButton != null) {
-            if (hasOnlineProfile()) {
-                mInstallJarButton.setOnClickListener(v -> Tools.installMod(requireActivity(), false));
-                mInstallJarButton.setOnLongClickListener(v -> { Tools.installMod(requireActivity(), true); return true; });
-            } else mInstallJarButton.setOnClickListener(v -> hasNoOnlineProfileDialog(requireActivity()));
+            mInstallJarButton.setVisibility(View.GONE);
+            mInstallJarButton.setOnClickListener(v -> Tools.installMod(requireActivity(), false));
+            mInstallJarButton.setOnLongClickListener(v -> { Tools.installMod(requireActivity(), true); return true; });
         }
 
         if (mShareLogsButton != null) mShareLogsButton.setOnClickListener(v -> shareLog(requireContext()));

@@ -1375,22 +1375,88 @@ public class ModDetailFragment extends Fragment implements ModVersionSheet.Liste
             tmp.delete();
         }
 
+        final String title = mModItem != null ? mModItem.title : "Mod";
+        final String ver = (mModDetail.versionNames != null
+                && index < mModDetail.versionNames.length
+                && mModDetail.versionNames[index] != null) ? mModDetail.versionNames[index] : "";
+        final String img = mModItem != null ? mModItem.imageUrl : null;
+        final String type = mContentType != null ? mContentType : "mod";
+
+        final List<String> requiredDepIds = (mModItem != null
+                && mModItem.apiSource == Constants.SOURCE_MODRINTH)
+                ? net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthDependencyResolver
+                        .getRequiredDependencyIds(mModDetail, index)
+                : java.util.Collections.emptyList();
+
+        if (!requiredDepIds.isEmpty()) {
+            if (mDownloadButton != null) {
+                mDownloadButton.setEnabled(false);
+                mDownloadButton.setAlpha(0.6f);
+                mDownloadButton.setText("Checking dependencies...");
+                mDownloadButton.setOnClickListener(null);
+            }
+            final android.content.Context appCtx = requireContext().getApplicationContext();
+            final MinecraftProfile activeProfile = currentProfile();
+            PojavApplication.sExecutorService.execute(() -> {
+                List<net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthDependencyResolver.ResolvedDependency> missing =
+                        net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthDependencyResolver.resolveMissing(
+                                appCtx, mProfileKey, type, dir, activeProfile, mCurrentMcVersion, requiredDepIds);
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    if (!isAdded()) return;
+                    if (missing.isEmpty()) {
+                        executeDownloadWithDeps(url, fileName, dir, tmp, target, index, title, ver, img, type,
+                                java.util.Collections.emptyList());
+                        return;
+                    }
+                    StringBuilder listMsg = new StringBuilder();
+                    listMsg.append(title).append(" requires the following missing dependencies:\n\n");
+                    for (net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthDependencyResolver.ResolvedDependency dep : missing) {
+                        listMsg.append("• ").append(dep.title)
+                                .append(" (").append(dep.versionName).append(")\n");
+                    }
+                    listMsg.append("\nDownload them automatically alongside this mod?");
+                    new AlertDialog.Builder(requireContext(), R.style.ZeroAlertDialog)
+                            .setTitle("Missing Required Dependencies")
+                            .setMessage(listMsg.toString())
+                            .setPositiveButton("Download All", (d, w) ->
+                                    executeDownloadWithDeps(url, fileName, dir, tmp, target, index, title, ver, img, type, missing))
+                            .setNeutralButton("Only This Mod", (d, w) ->
+                                    executeDownloadWithDeps(url, fileName, dir, tmp, target, index, title, ver, img, type,
+                                            java.util.Collections.emptyList()))
+                            .setNegativeButton(android.R.string.cancel, (d, w) -> selectVersion(index, true))
+                            .setOnCancelListener(d -> selectVersion(index, true))
+                            .show();
+                });
+            });
+            return;
+        }
+
+        executeDownloadWithDeps(url, fileName, dir, tmp, target, index, title, ver, img, type,
+                java.util.Collections.emptyList());
+    }
+
+    private void executeDownloadWithDeps(
+            String url,
+            String fileName,
+            java.io.File dir,
+            java.io.File tmp,
+            java.io.File target,
+            int index,
+            String title,
+            String ver,
+            String img,
+            String type,
+            List<net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthDependencyResolver.ResolvedDependency> deps) {
         if (mDownloadButton != null) {
             mDownloadButton.setEnabled(false);
             mDownloadButton.setAlpha(0.6f);
             mDownloadButton.setText(R.string.mod_detail_installing);
             mDownloadButton.setOnClickListener(null);
         }
-
-        String title = mModItem != null ? mModItem.title : "Mod";
-        String ver = (mModDetail.versionNames != null
-                && index < mModDetail.versionNames.length
-                && mModDetail.versionNames[index] != null) ? mModDetail.versionNames[index] : "";
-        String img = mModItem != null ? mModItem.imageUrl : null;
-        String type = mContentType != null ? mContentType : "mod";
+        final android.content.Context appCtx = requireContext().getApplicationContext();
 
         PojavApplication.sExecutorService.execute(() -> {
-            boolean ok;
+            boolean ok = false;
             try {
                 DownloadUtils.downloadFileMonitored(url, tmp, null,
                         new DownloaderProgressWrapper(
@@ -1398,21 +1464,27 @@ public class ModDetailFragment extends Fragment implements ModVersionSheet.Liste
                                 com.kdt.mcgui.ProgressLayout.INSTALL_MODPACK,
                                 title, ver, img, type));
                 ok = tmp.isFile() && tmp.length() > 0 && tmp.renameTo(target);
+                if (ok) {
+                    recordInstall(fileName, ver);
+                    if (deps != null && !deps.isEmpty()) {
+                        net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthDependencyResolver
+                                .downloadDependencies(appCtx, mProfileKey, type, dir, deps);
+                    }
+                }
             } catch (Throwable t) {
                 ok = false;
+            } finally {
+                if (!ok && tmp.isFile()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();          // no half-written jar left to confuse the next run
+                }
+                // Without this the notification is left at 100 % forever: the download
+                // loop stops reporting when the stream ends, and only clearProgress
+                // retires the record. The old ModInstallFragment path always called it;
+                // this page's newer path did not, so a finished install looked stuck.
+                com.kdt.mcgui.ProgressLayout.clearProgress(
+                        com.kdt.mcgui.ProgressLayout.INSTALL_MODPACK);
             }
-            if (!ok) {
-                //noinspection ResultOfMethodCallIgnored
-                tmp.delete();          // no half-written jar left to confuse the next run
-            } else {
-                recordInstall(fileName, ver);
-            }
-            // Without this the notification is left at 100 % forever: the download
-            // loop stops reporting when the stream ends, and only clearProgress
-            // retires the record. The old ModInstallFragment path always called it;
-            // this page's newer path did not, so a finished install looked stuck.
-            com.kdt.mcgui.ProgressLayout.clearProgress(
-                    com.kdt.mcgui.ProgressLayout.INSTALL_MODPACK);
             final boolean done = ok;
             new Handler(Looper.getMainLooper()).post(() -> {
                 if (!isAdded()) return;

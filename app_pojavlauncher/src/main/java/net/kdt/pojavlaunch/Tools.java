@@ -1655,6 +1655,12 @@ public final class Tools {
     }
 
     public static void installMod(Activity activity, boolean customJavaArgs) {
+        if (activity != null) {
+            Toast.makeText(activity, "Run .jar is moving to v1.3.0 — GUI installers are temporarily disabled", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private static void unusedInstallModLegacy(Activity activity, boolean customJavaArgs) {
         if (MultiRTUtils.getExactJreName(8) == null) {
             Toast.makeText(activity, R.string.multirt_nojava8rt, Toast.LENGTH_LONG).show();
             return;

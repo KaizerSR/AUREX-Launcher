@@ -145,13 +145,14 @@
                 android:drawableStart="@drawable/ic_folder"
                 android:text="@string/mcl_button_open_directory" />
 
-            <!-- EXECUTE .JAR -->
+            <!-- EXECUTE .JAR (hidden until v1.3.0 Caciocavallo fix) -->
             <com.kdt.mcgui.LauncherMenuButton
                 android:id="@+id/install_jar_button"
                 style="@style/LauncherMenuButton.Universal"
                 android:layout_width="match_parent"
                 android:drawableStart="@drawable/ic_menu_install_jar"
-                android:text="@string/main_install_jar_file" />
+                android:text="@string/main_install_jar_file"
+                android:visibility="gone" />
 
             <!-- SHARE LOGS -->
             <com.kdt.mcgui.LauncherMenuButton

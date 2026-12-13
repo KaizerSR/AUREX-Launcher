@@ -843,6 +843,76 @@ public class ModInstallFragment extends Fragment {
 
 
     private void showDependencyDialog(Context ctx, String url, String fileName) {
+        if (mModItem != null && mModItem.apiSource == SOURCE_MODRINTH) {
+            List<String> reqIds = net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthDependencyResolver
+                    .getRequiredDependencyIds(mModDetail, mVersionIndex);
+            if (reqIds.isEmpty()) {
+                downloadModWithResolvedDeps(ctx, url, fileName, java.util.Collections.emptyList());
+                return;
+            }
+            mInstallButton.setEnabled(false);
+            mInstallButton.setText("Checking dependencies...");
+            final Context appCtx = ctx.getApplicationContext();
+            final File targetDir = getContentDir();
+            PojavApplication.sExecutorService.execute(() -> {
+                MinecraftProfile prof = null;
+                String mcVer = null;
+                try {
+                    String pk = (mInstallKey != null && !mInstallKey.isEmpty()) ? mInstallKey : mProfileKey;
+                    if (pk == null || pk.isEmpty()) {
+                        pk = LauncherPreferences.DEFAULT_PREF.getString(
+                                LauncherPreferences.PREF_KEY_CURRENT_PROFILE, null);
+                    }
+                    LauncherProfiles.load();
+                    if (pk != null && LauncherProfiles.mainProfileJson != null
+                            && LauncherProfiles.mainProfileJson.profiles != null) {
+                        prof = LauncherProfiles.mainProfileJson.profiles.get(pk);
+                    }
+                    mcVer = net.kdt.pojavlaunch.utils.ProfileDetection.getMcVersion(prof);
+                } catch (Throwable ignored) {}
+                List<net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthDependencyResolver.ResolvedDependency> missing =
+                        net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthDependencyResolver.resolveMissing(
+                                appCtx, mProfileKey, mContentType, targetDir, prof, mcVer, reqIds);
+                Tools.runOnUiThread(() -> {
+                    if (!isAdded()) return;
+                    if (missing.isEmpty()) {
+                        downloadModWithResolvedDeps(ctx, url, fileName, java.util.Collections.emptyList());
+                        return;
+                    }
+                    String[] depLabels = new String[missing.size()];
+                    boolean[] selected = new boolean[missing.size()];
+                    for (int i = 0; i < missing.size(); i++) {
+                        net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthDependencyResolver.ResolvedDependency d = missing.get(i);
+                        depLabels[i] = d.title + " (" + d.versionName + ")";
+                        selected[i] = true;
+                    }
+                    new androidx.appcompat.app.AlertDialog.Builder(requireContext(), R.style.ZeroAlertDialog)
+                            .setTitle(R.string.mod_deps_title)
+                            .setMultiChoiceItems(depLabels, selected,
+                                    (dialog, which, isChecked) -> selected[which] = isChecked)
+                            .setPositiveButton(R.string.mod_deps_install_selected, (d, w) -> {
+                                List<net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthDependencyResolver.ResolvedDependency> chosen = new ArrayList<>();
+                                for (int i = 0; i < missing.size(); i++) {
+                                    if (selected[i]) chosen.add(missing.get(i));
+                                }
+                                downloadModWithResolvedDeps(ctx, url, fileName, chosen);
+                            })
+                            .setNeutralButton(R.string.mod_deps_install_without, (d, w) ->
+                                    downloadModWithResolvedDeps(ctx, url, fileName, java.util.Collections.emptyList()))
+                            .setNegativeButton(android.R.string.cancel, (d, w) -> {
+                                mInstallButton.setEnabled(true);
+                                mInstallButton.setText(R.string.mod_install_now);
+                            })
+                            .setOnCancelListener(d -> {
+                                mInstallButton.setEnabled(true);
+                                mInstallButton.setText(R.string.mod_install_now);
+                            })
+                            .show();
+                });
+            });
+            return;
+        }
+
         String[] depIds = mModDetail.versionDependencyIds[mVersionIndex];
         String[] depNames = new String[depIds != null ? depIds.length : 0];
         if (depIds != null) {
@@ -880,8 +950,26 @@ public class ModInstallFragment extends Fragment {
                 .show();
     }
 
+    private void downloadModWithResolvedDeps(
+            Context ctx,
+            String url,
+            String fileName,
+            List<net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthDependencyResolver.ResolvedDependency> resolvedDeps) {
+        downloadModInternal(ctx, url, fileName, new String[0], new String[0], resolvedDeps);
+    }
+
     private void downloadMod(Context ctx, String url, String fileName,
                               String[] depIds, String[] depTypes) {
+        downloadModInternal(ctx, url, fileName, depIds, depTypes, java.util.Collections.emptyList());
+    }
+
+    private void downloadModInternal(
+            Context ctx,
+            String url,
+            String fileName,
+            String[] depIds,
+            String[] depTypes,
+            List<net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthDependencyResolver.ResolvedDependency> resolvedDeps) {
         File targetDir = getContentDir();
         if (!targetDir.exists()) {
             boolean created = targetDir.mkdirs();
@@ -918,6 +1006,10 @@ public class ModInstallFragment extends Fragment {
                 for (String depId : depIds) {
                     if (depId == null || depId.isEmpty()) continue;
                     downloadDependency(depId, targetDir);
+                }
+                if (resolvedDeps != null && !resolvedDeps.isEmpty()) {
+                    net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthDependencyResolver
+                            .downloadDependencies(ctx.getApplicationContext(), mProfileKey, mContentType, targetDir, resolvedDeps);
                 }
 
                 // Safe update-replace: if this profile already had this store
