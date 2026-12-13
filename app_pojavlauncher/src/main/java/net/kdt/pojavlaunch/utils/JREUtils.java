@@ -735,6 +735,12 @@ public class JREUtils {
             // Clean exit: the renderer worked, so clear its crash streak.
             RendererSafety.resetCrashCount(Tools.LOCAL_RENDERER);
         } finally {
+            if (gameDirectory != null) {
+                try {
+                    String activeProfileKey = net.kdt.pojavlaunch.profiles.ProfileLogStore.getActiveProfileKey();
+                    net.kdt.pojavlaunch.servers.ServerListSync.importFromGameDir(activity, activeProfileKey, gameDirectory);
+                } catch (Throwable ignored) {}
+            }
             if (shouldStopLocalSkinServerAfterLaunch && net.kdt.pojavlaunch.yggdrasil.LocalYggdrasilServer.getPort() > 0) {
                 net.kdt.pojavlaunch.yggdrasil.LocalYggdrasilServer.stop();
             }

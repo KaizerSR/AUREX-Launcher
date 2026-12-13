@@ -44,6 +44,10 @@ public class ContextExecutor {
         return Tools.getWeakReference(sActivity);
     }
 
+    public static Application peekApplication() {
+        return Tools.getWeakReference(sApplication);
+    }
+
     public static void setActivity(Activity activity) {
         sActivity = new WeakReference<>(activity);
     }

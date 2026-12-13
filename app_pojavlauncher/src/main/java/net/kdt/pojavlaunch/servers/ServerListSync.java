@@ -49,6 +49,7 @@ public class ServerListSync {
 
             // ── 1. Read existing servers from servers.dat so nothing is lost ──
             List<Map<String, Object>> existingEntries = new ArrayList<>();
+            Map<String, Map<String, Object>> existingByIp = new LinkedHashMap<>();
             Set<String> known = new LinkedHashSet<>();
             Map<String, Object> root = null;
             if (dat.isFile()) {
@@ -62,7 +63,9 @@ public class ServerListSync {
                             Map<String, Object> entry = (Map<String, Object>) item;
                             Object ip = entry.get("ip");
                             if (ip instanceof String) {
-                                known.add(((String) ip).toLowerCase());
+                                String lower = ((String) ip).toLowerCase();
+                                known.add(lower);
+                                existingByIp.putIfAbsent(lower, entry);
                             }
                             existingEntries.add(entry);
                         }
@@ -78,20 +81,29 @@ public class ServerListSync {
             // ── 2. Prioritize Hub and active servers at top, then append other servers ──
             NbtIO.NbtList finalList = new NbtIO.NbtList(10 /* TAG_Compound */);
             Set<String> inserted = new LinkedHashSet<>();
+            boolean missingHubEntry = false;
 
             for (ServerEntry e : hubServers) {
                 if (e == null || e.address == null || e.address.isEmpty()) continue;
                 String key = e.address.toLowerCase();
                 if (inserted.contains(key)) continue;
+                if (!known.contains(key)) missingHubEntry = true;
 
-                Map<String, Object> entry = new LinkedHashMap<>();
+                Map<String, Object> existing = existingByIp.get(key);
+                Map<String, Object> entry = existing != null
+                        ? new LinkedHashMap<>(existing)
+                        : new LinkedHashMap<>();
                 entry.put("ip", e.address);
-                String name = e.name != null && !e.name.isEmpty() ? e.name : e.address;
-                name = MotdRenderer.stripLegacy(name).trim();
-                if (name.isEmpty()) name = e.address;
-                if (name.length() > 64) name = name.substring(0, 64);
-                entry.put("name", name);
-                entry.put("acceptTextures", (byte) 1);
+                if (!(entry.get("name") instanceof String) || ((String) entry.get("name")).isEmpty()) {
+                    String name = e.name != null && !e.name.isEmpty() ? e.name : e.address;
+                    name = MotdRenderer.stripLegacy(name).trim();
+                    if (name.isEmpty()) name = e.address;
+                    if (name.length() > 64) name = name.substring(0, 64);
+                    entry.put("name", name);
+                }
+                if (!entry.containsKey("acceptTextures")) {
+                    entry.put("acceptTextures", (byte) 1);
+                }
                 finalList.items.add(entry);
                 inserted.add(key);
             }
@@ -105,6 +117,11 @@ public class ServerListSync {
                         inserted.add(key);
                     }
                 }
+            }
+            if (dat.isFile() && !missingHubEntry && !existingEntries.isEmpty()) {
+                // All hub entries already live in servers.dat; leave player's native ordering
+                // and in-game edits completely untouched.
+                return;
             }
 
             if (root == null) root = new LinkedHashMap<>();
@@ -120,8 +137,12 @@ public class ServerListSync {
 
     /** Pulls servers the player added in-game back into the hub, so both lists match. */
     public static void importFromGameDir(Context ctx, String profileKey) {
+        importFromGameDir(ctx, profileKey, resolveGameDir(profileKey));
+    }
+
+    public static void importFromGameDir(Context ctx, String profileKey, File gameDir) {
         try {
-            File gameDir = resolveGameDir(profileKey);
+            if (gameDir == null) gameDir = resolveGameDir(profileKey);
             if (gameDir == null) return;
             File dat = new File(gameDir, "servers.dat");
             if (!dat.isFile()) return;

@@ -111,6 +111,7 @@ public class ServerHubActivity extends AppCompatActivity implements ServerAdapte
         super.onResume();
         // Re-read on every visit: the in-game multiplayer list can add and drop entries while the
         // launcher was in the background, and the launcher is the file's other writer.
+        ServerListSync.importFromGameDir(this, mProfileKey);
         reload();
         pingAll();
     }
