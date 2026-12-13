@@ -198,17 +198,27 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
             }
         }
 
-        minecraftProfile = LauncherProfiles.getCurrentProfile();
-        mLaunchAccountName = getIntent().getStringExtra(EXTRA_ACCOUNT_NAME);
-        if (mLaunchAccountName == null || mLaunchAccountName.isEmpty()) {
-            mLaunchAccountName = PojavProfile.getCurrentProfileName(this);
-        }
         String launchProfileKey = getIntent().getStringExtra(EXTRA_PROFILE_KEY);
         if (launchProfileKey == null || launchProfileKey.isEmpty()) {
             launchProfileKey = LauncherPreferences.DEFAULT_PREF.getString(
                     LauncherPreferences.PREF_KEY_CURRENT_PROFILE, "default");
         }
         net.kdt.pojavlaunch.profiles.ProfileLogStore.setActiveProfileKey(launchProfileKey);
+        LauncherProfiles.load();
+        LauncherPreferences.DEFAULT_PREF.edit()
+                .putString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, launchProfileKey)
+                .commit();
+        minecraftProfile = LauncherProfiles.mainProfileJson != null
+                && LauncherProfiles.mainProfileJson.profiles != null
+                ? LauncherProfiles.mainProfileJson.profiles.get(launchProfileKey)
+                : null;
+        if (minecraftProfile == null) {
+            minecraftProfile = LauncherProfiles.getCurrentProfile();
+        }
+        mLaunchAccountName = getIntent().getStringExtra(EXTRA_ACCOUNT_NAME);
+        if (mLaunchAccountName == null || mLaunchAccountName.isEmpty()) {
+            mLaunchAccountName = PojavProfile.getCurrentProfileName(this);
+        }
 
         String gameDirPath = Tools.getGameDirPath(minecraftProfile).getAbsolutePath();
         MCOptionUtils.load(gameDirPath);
@@ -1070,7 +1080,14 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         // Safe Mode: two consecutive crashes with the same renderer trigger a
         // one-tap switch before the JVM is allowed to start again.
         Tools.LOCAL_RENDERER = net.kdt.pojavlaunch.utils.RendererSafety
-                .maybeSwitchRenderer(this, minecraftProfile, Tools.LOCAL_RENDERER);
+                .maybeSwitchRenderer(this, minecraftProfile, Tools.LOCAL_RENDERER, versionId);
+        if (Tools.LOCAL_RENDERER == null) {
+            Tools.runOnUiThread(() -> {
+                if (mServiceBinder != null) mServiceBinder.isActive = false;
+                finish();
+            });
+            return;
+        }
 
         // MCL-3732 Mitigation
         // I don't trust the bug tracker. 'server-resource-pack" was removed in 1.20.3-pre3

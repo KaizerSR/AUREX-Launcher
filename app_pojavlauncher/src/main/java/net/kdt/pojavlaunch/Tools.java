@@ -444,7 +444,10 @@ public final class Tools {
         //     Sending the old flags to 1.20+ is silently ignored, which is exactly why
         //     auto-join "did nothing" on modern versions.
         try {
-            String curProfile = LauncherPreferences.DEFAULT_PREF.getString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, null);
+            String curProfile = net.kdt.pojavlaunch.profiles.ProfileLogStore.getActiveProfileKey();
+            if (curProfile == null || curProfile.isEmpty()) {
+                curProfile = LauncherPreferences.DEFAULT_PREF.getString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, null);
+            }
             ServerListSync.syncToGameDir(activity, curProfile, gamedir);
             String pending = ServerStore.getPending(activity, curProfile);
             if (pending != null && !pending.isEmpty()) {
@@ -705,7 +708,7 @@ public final class Tools {
     }
 
     public static File getGameDirPath(@NonNull MinecraftProfile minecraftProfile){
-        if(minecraftProfile.gameDir != null){
+        if(Tools.isValidString(minecraftProfile.gameDir) && !minecraftProfile.gameDir.trim().isEmpty()){
             if(minecraftProfile.gameDir.startsWith(Tools.LAUNCHERPROFILES_RTPREFIX))
                 return new File(minecraftProfile.gameDir.replace(Tools.LAUNCHERPROFILES_RTPREFIX,Tools.DIR_GAME_HOME+"/"));
             else
@@ -1241,6 +1244,49 @@ public final class Tools {
             }
         }
         return true; // allow if none match
+    }
+
+    public static boolean isSdlVersion(@Nullable String versionId) {
+        if (versionId == null || versionId.isEmpty()) return false;
+        try {
+            return isSdlVersion(getVersionInfo(versionId));
+        } catch (Throwable ignored) {
+            return isVersionAtLeast26_3(versionId);
+        }
+    }
+
+    public static boolean isSdlVersion(@Nullable JMinecraftVersionList.Version version) {
+        if (version == null) return false;
+        boolean hasGlfw = false;
+        if (version.libraries != null) {
+            for (DependentLibrary libItem : version.libraries) {
+                if (libItem == null || libItem.name == null || !checkRules(libItem.rules)) continue;
+                if (libItem.name.startsWith("org.lwjgl:lwjgl-sdl:")) return true;
+                if (libItem.name.startsWith("org.lwjgl:lwjgl-glfw:")
+                        || libItem.name.startsWith("org.lwjgl.lwjgl:lwjgl:")) {
+                    hasGlfw = true;
+                }
+            }
+        }
+        if (hasGlfw) return false;
+        return isVersionAtLeast26_3(version.id) || isVersionAtLeast26_3(version.inheritsFrom);
+    }
+
+    private static boolean isVersionAtLeast26_3(String versionId) {
+        if (versionId == null) return false;
+        String trimmed = versionId.trim();
+        int sep = trimmed.indexOf('.');
+        if (sep <= 0) return false;
+        try {
+            int major = Integer.parseInt(trimmed.substring(0, sep));
+            int minorEnd = sep + 1;
+            while (minorEnd < trimmed.length() && Character.isDigit(trimmed.charAt(minorEnd))) minorEnd++;
+            if (minorEnd == sep + 1) return false;
+            int minor = Integer.parseInt(trimmed.substring(sep + 1, minorEnd));
+            return major > 26 || (major == 26 && minor >= 3);
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
     }
 
     public static void preProcessLibraries(DependentLibrary[] libraries) {

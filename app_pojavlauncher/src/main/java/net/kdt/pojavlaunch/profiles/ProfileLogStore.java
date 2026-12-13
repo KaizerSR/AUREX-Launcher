@@ -29,6 +29,16 @@ public final class ProfileLogStore {
         sActiveProfileKey = profileKey;
     }
 
+    @Nullable
+    public static String getActiveProfileKey() {
+        String key = sActiveProfileKey;
+        if (key != null && !key.isEmpty()) return key;
+        return LauncherPreferences.DEFAULT_PREF != null
+                ? LauncherPreferences.DEFAULT_PREF.getString(
+                        LauncherPreferences.PREF_KEY_CURRENT_PROFILE, null)
+                : null;
+    }
+
     @NonNull
     public static File forCurrentProfile(@NonNull Context context) {
         String key = sActiveProfileKey;
