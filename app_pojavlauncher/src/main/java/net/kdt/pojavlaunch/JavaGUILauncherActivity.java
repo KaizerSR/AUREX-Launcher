@@ -208,7 +208,7 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                 IOUtils.copy(contentStream, fileOutputStream);
             }
             contentStream.close();
-            startModInstaller(cacheFile, null);
+            startModInstaller(cacheFile, null, true);
         }catch (IOException e) {
             Tools.showError(this, e, true);
         }
