@@ -894,6 +894,17 @@ public class JREUtils {
         String gpu = getGpuRendererString();
         if (gpu == null) return null;
         String lower = gpu.toLowerCase(Locale.ROOT);
+        // LWJGL 2 games (1.12.2 and older, 1.8.9 included) are fixed-function
+        // era: a core-context desktop GL stack is what turns them into a white
+        // screen. Prefer the GL4ES-based compatibility wrapper for them.
+        if (Tools.sLegacyLwjgl) {
+            String legacy = firstCompatibleRenderer(context,
+                    "opengles3_KW", "opengles2", "opengles_mobileglues");
+            if (legacy != null) {
+                Log.i("RENDER_LIBRARY", "Legacy LWJGL renderer default: " + legacy);
+                return legacy;
+            }
+        }
         if (lower.contains("adreno")) {
             return firstCompatibleRenderer(context,
                     "opengles3_desktopgl_zink_kopper", "opengles3_KW", "opengles_mobileglues");
@@ -986,7 +997,13 @@ public class JREUtils {
             case "opengles2":
             case "opengles2_5":
             case "opengles3":
-                renderLibrary = "libgl4es_115.so"; break;
+                renderLibrary = "libgl4es_115.so";
+                if (!dlopen(renderLibrary) && !dlopen(findInLdLibPath(renderLibrary))) {
+                    // The LWJGL 3.3.3 bundle ships GL4ES 1.1.4 under its real
+                    // name; legacy games are happiest on it.
+                    renderLibrary = "libgl4es_114.so";
+                }
+                break;
             case "vulkan_zink": renderLibrary = "libOSMesa.so"; break;
             case "opengles_mobileglues": renderLibrary = "libmobileglues.so"; break;
             case "opengles3_desktopgl_zink":

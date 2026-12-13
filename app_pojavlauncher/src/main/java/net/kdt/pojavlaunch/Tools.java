@@ -152,6 +152,8 @@ public final class Tools {
     private static RenderersList sCompatibleRenderers;
     public static int iLwjglVersion = 0;
     public static String sLwjglVersion = null;
+    /** True for LWJGL 2 games (1.12.2 and older): they need a compatibility renderer. */
+    public static boolean sLegacyLwjgl = false;
     public static String lwjglNativesDir = null;
 
 
@@ -1333,6 +1335,7 @@ public final class Tools {
         // Scary message, but we aren't getting LWJGL 1.9.9 or 3.10.100 any time soon
         if (iLwjglVersion < 200 || iLwjglVersion > 999) throw new RuntimeException("Unable to determine LWJGL version, JSON may be corrupt.");
         sLwjglVersion = iLwjglVersion >= 341 ? "3.4.1" : "3.3.3";
+        sLegacyLwjgl = iLwjglVersion <= 299;
         lwjglNativesDir = String.format("%s/lwjgl-%s-natives/%s", Tools.DIR_DATA, sLwjglVersion, archAsStringAndroid(getDeviceArchitecture()));
         // Validate that the resolved native library directory actually contains the
         // essential .so files. If it doesn't, throw a clear error so the user knows
@@ -1952,7 +1955,12 @@ public final class Tools {
         boolean appHasMobileGlues = new File(nativeDir, "libmobileglues.so").exists();
         boolean appHasLtw = new File(nativeDir, "libltw.so").exists();
         boolean appHasKrypton = new File(nativeDir, "libng_gl4es.so").exists();
-        boolean appHasGl4es = new File(nativeDir, "libgl4es_115.so").exists();
+        boolean appHasGl4es = new File(nativeDir, "libgl4es_115.so").exists()
+                // Legacy games use the GL4ES shipped with the LWJGL 3.3.3
+                // natives (1.1.4), which is the fixed-function-safe one.
+                || new File(Tools.DIR_DATA, "lwjgl-3.3.3-natives/"
+                        + archAsStringAndroid(getDeviceArchitecture())
+                        + "/libgl4es_114.so").exists();
         GLInfoUtils.GLInfo gpuInfo = GLInfoUtils.getGlInfo();
         boolean isAdreno = gpuInfo.isAdreno();
         boolean isMali = gpuInfo.renderer != null
