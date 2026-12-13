@@ -250,8 +250,8 @@ public final class RendererSafety {
                     ? LauncherProfiles.mainProfileJson.profiles.get(profileKey)
                     : null;
             if (profile == null) profile = LauncherProfiles.getCurrentProfile();
-            String verId = Tools.sLaunchSnapshot != null ? Tools.sLaunchSnapshot.versionId
-                    : (profile != null ? profile.lastVersionId : null);
+            String verId = Tools.getActiveLaunchVersionId();
+            if (verId == null && profile != null) verId = profile.lastVersionId;
             isSdl = Tools.isSdlVersion(verId);
         } catch (Throwable ignored) {}
 
