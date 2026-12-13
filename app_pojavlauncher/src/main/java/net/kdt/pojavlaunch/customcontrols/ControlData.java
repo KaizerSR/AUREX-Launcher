@@ -282,7 +282,9 @@ public class ControlData {
 
     private static int[] inflateKeycodeArray(int[] keycodes) {
         int[] inflatedArray = new int[]{GLFW_KEY_UNKNOWN, GLFW_KEY_UNKNOWN, GLFW_KEY_UNKNOWN, GLFW_KEY_UNKNOWN};
-        System.arraycopy(keycodes, 0, inflatedArray, 0, keycodes.length);
+        // Imported layouts may carry more than the four slots this launcher supports.
+        System.arraycopy(keycodes, 0, inflatedArray, 0,
+                Math.min(keycodes.length, inflatedArray.length));
         return inflatedArray;
     }
 

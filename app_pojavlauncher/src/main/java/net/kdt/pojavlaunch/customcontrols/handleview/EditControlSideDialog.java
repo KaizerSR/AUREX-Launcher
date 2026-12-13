@@ -334,7 +334,7 @@ public class EditControlSideDialog extends SideDialogView {
                     .recordHistory(mDialogContent.getContext(), commandText);
         }
 
-        for (int i = 0; i < data.keycodes.length; i++) {
+        for (int i = 0; i < Math.min(data.keycodes.length, mKeycodeSpinners.length); i++) {
             if (data.keycodes[i] < 0) {
                 // Clamped on purpose: a layout file from another build can carry a
                 // special keycode this build does not know, and an out-of-range

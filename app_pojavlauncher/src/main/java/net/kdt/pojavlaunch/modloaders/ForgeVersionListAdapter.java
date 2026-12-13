@@ -32,6 +32,11 @@ public class ForgeVersionListAdapter extends BaseExpandableListAdapter implement
             }
             versionList.add(version);
         }
+        // maven-metadata lists builds oldest first; show the newest game
+        // version (year-based 26.x included) and the newest build on top.
+        java.util.Collections.reverse(mGameVersions);
+        java.util.Collections.reverse(mForgeVersions);
+        for (List<String> builds : mForgeVersions) java.util.Collections.reverse(builds);
     }
 
     @Override
