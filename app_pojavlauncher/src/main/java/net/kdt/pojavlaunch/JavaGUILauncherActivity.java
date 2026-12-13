@@ -17,6 +17,7 @@ import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 
 import com.kdt.LoggerView;
@@ -258,10 +259,13 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
                         + " for the .jar AWT shim (nearest was Java " + selectedJavaVersion + ")");
                 return compatibleRuntime;
             }
-            // Nothing <= 17 is installed: try the nearest newer runtime
-            // instead of refusing outright. The AWT shim runs on newer JVMs
-            // in the rest of the app, so a hard failure here only blocks jars
-            // that might otherwise work.
+            // Nothing <= 17 is installed: install one instead of running an
+            // old jar on a modern JVM (OptiFine-style installers close or
+            // crash almost immediately there).
+            Runtime installed = tryInstallRuntime(17);
+            if (installed != null) return installed;
+            // The download can fail (offline, unsupported ABI): try the
+            // nearest newer runtime rather than refusing outright.
             Logger.appendToLog("Warning: no Java <= 17 runtime installed; trying "
                     + selectedRuntime.name + " (Java " + selectedRuntime.javaVersion + ")");
             return selectedRuntime;
@@ -290,6 +294,11 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
             }
         }
         Runtime chosen = bestUpTo21 != null ? bestUpTo21 : bestNewer;
+        if (bestUpTo21 == null && javaVersion <= 21) {
+            // Nothing the shim is known to run is installed: fetch one.
+            Runtime installed = tryInstallRuntime(javaVersion <= 17 ? 17 : 21);
+            if (installed != null) return installed;
+        }
         if (chosen == null) {
             finalErrorDialog(getString(R.string.multirt_nocompatiblert, javaVersion));
             return null;
@@ -303,6 +312,26 @@ public class JavaGUILauncherActivity extends BaseActivity implements View.OnTouc
         Log.i("JavaGUILauncher", "Direct .jar needs Java " + javaVersion
                 + "; selected " + selected.name + " (Java " + selected.javaVersion + ")");
         return selected;
+    }
+
+    /** Downloads and installs a runtime if this build knows a source for it. */
+    @Nullable
+    private Runtime tryInstallRuntime(int targetJavaVersion) {
+        if (!NewJREUtil.isJavaVersionAvailableForDownload(targetJavaVersion)) return null;
+        try {
+            Logger.appendToLog("Installing Java " + targetJavaVersion + " for the .jar");
+            File archive = NewJREUtil.downloadRuntimeArchive(this, targetJavaVersion,
+                    com.kdt.mcgui.ProgressLayout.UNPACK_RUNTIME);
+            NewJREUtil.installRuntimeArchive(archive, targetJavaVersion);
+            String name = MultiRTUtils.getExactJreName(targetJavaVersion);
+            if (name == null) return null;
+            Runtime runtime = MultiRTUtils.forceReread(name);
+            Logger.appendToLog("Using " + runtime.name + " (Java " + runtime.javaVersion + ")");
+            return runtime;
+        } catch (Throwable t) {
+            Logger.appendToLog("Java " + targetJavaVersion + " install failed: " + t);
+            return null;
+        }
     }
 
     private File findModPath(List<String> argList) {

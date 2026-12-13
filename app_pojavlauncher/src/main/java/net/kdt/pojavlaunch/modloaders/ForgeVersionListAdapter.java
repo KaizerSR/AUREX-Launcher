@@ -19,24 +19,57 @@ public class ForgeVersionListAdapter extends BaseExpandableListAdapter implement
         this.mLayoutInflater = layoutInflater;
         mGameVersions = new ArrayList<>();
         mForgeVersions = new ArrayList<>();
+        java.util.Map<String, List<String>> grouped = new java.util.HashMap<>();
+        List<String> groupOrder = new ArrayList<>();
         for(String version : forgeVersions) {
             int dashIndex = version.indexOf("-");
             String gameVersion = version.substring(0, dashIndex);
-            List<String> versionList;
-            int gameVersionIndex = mGameVersions.indexOf(gameVersion);
-            if(gameVersionIndex != -1) versionList = mForgeVersions.get(gameVersionIndex);
-            else {
+            List<String> versionList = grouped.get(gameVersion);
+            if(versionList == null) {
                 versionList = new ArrayList<>();
-                mGameVersions.add(gameVersion);
-                mForgeVersions.add(versionList);
+                grouped.put(gameVersion, versionList);
+                groupOrder.add(gameVersion);
             }
             versionList.add(version);
         }
-        // maven-metadata lists builds oldest first; show the newest game
-        // version (year-based 26.x included) and the newest build on top.
-        java.util.Collections.reverse(mGameVersions);
-        java.util.Collections.reverse(mForgeVersions);
-        for (List<String> builds : mForgeVersions) java.util.Collections.reverse(builds);
+        // maven-metadata is chronological, so the newest game version
+        // (year-based 26.x included) and the newest build go on top.
+        java.util.Collections.sort(groupOrder, (a, b) -> compareMcVersions(b, a));
+        for (String gameVersion : groupOrder) {
+            List<String> builds = grouped.get(gameVersion);
+            java.util.Collections.reverse(builds);
+            mGameVersions.add(gameVersion);
+            mForgeVersions.add(builds);
+        }
+    }
+
+    /** Numeric Minecraft version compare, missing components count as zero. */
+    private static int compareMcVersions(String a, String b) {
+        int[] left = numericParts(a);
+        int[] right = numericParts(b);
+        int length = Math.max(left.length, right.length);
+        for (int i = 0; i < length; i++) {
+            int l = i < left.length ? left[i] : 0;
+            int r = i < right.length ? right[i] : 0;
+            if (l != r) return l < r ? -1 : 1;
+        }
+        return 0;
+    }
+
+    private static int[] numericParts(String version) {
+        String[] split = version.split("\\D+");
+        List<Integer> parts = new ArrayList<>();
+        for (String part : split) {
+            if (part.isEmpty()) continue;
+            try {
+                parts.add(Integer.parseInt(part));
+            } catch (NumberFormatException ignored) {
+                break;
+            }
+        }
+        int[] out = new int[parts.size()];
+        for (int i = 0; i < out.length; i++) out[i] = parts.get(i);
+        return out;
     }
 
     @Override
