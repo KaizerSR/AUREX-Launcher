@@ -980,6 +980,7 @@ public class LauncherActivity extends BaseActivity {
         final boolean shortcutLaunchRequested = isShortcutLaunchRequested(getIntent());
         if (!shortcutLaunchRequested) {
             new AsyncVersionList().getVersionList(versions -> ExtraCore.setValue(ExtraConstants.RELEASE_TABLE, versions), false);
+            net.kdt.pojavlaunch.utils.UpdateChecker.checkForUpdates(this);
         }
 
         mInstallTracker = new ModloaderInstallTracker(this);

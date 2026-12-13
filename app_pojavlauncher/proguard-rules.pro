@@ -30,6 +30,8 @@
 -keep class net.java.openjdk.cacio.** { *; }
 -keep class org.lwjgl.** { *; }
 -keep class net.kdt.pojavlaunch.** { *; }
+-keep class org.libsdl.app.** { *; }
+-keep class com.oracle.dalvik.** { *; }
 # Discord Social SDK Java glue + bundled WebRTC classes. The partner SDK resolves
 # these reflectively through JNI, so R8 must not rename or strip them.
 -keep class com.discord.** { *; }

@@ -124,6 +124,7 @@ public class MinecraftDownloader {
                         net.kdt.pojavlaunch.launch.LaunchTracker.fail();
                         String tryagain = !isOnline ? "Please ensure you have an internet connection" : "Please try again on your Microsoft Account";
                         Tools.showErrorRemote(versionMessage + " is not currently installed. "+ tryagain, e);
+                        listener.onDownloadFailed(e);
                     }
                 }else {
                 downloadGame(activity, version, realVersion);
@@ -133,9 +134,8 @@ public class MinecraftDownloader {
                 if (DownloadControl.isCancellation(e)) {
                     // User pressed STOP on the download console — wind down quietly.
                     Log.i("MinecraftDownloader", "Download stopped by user");
-                } else {
-                    listener.onDownloadFailed(e);
                 }
+                listener.onDownloadFailed(e);
             }
             ProgressLayout.clearProgress(ProgressLayout.DOWNLOAD_MINECRAFT);
         });
@@ -206,6 +206,8 @@ public class MinecraftDownloader {
             // Interrupted while waiting, which means that the download was cancelled.
             // Kill all downloading threads immediately, and ignore any exceptions thrown by them
             downloaderPool.shutdownNow();
+            Thread.currentThread().interrupt();
+            throw new DownloadControl.DownloadCancelledException(ProgressLayout.DOWNLOAD_MINECRAFT);
         }
     }
 

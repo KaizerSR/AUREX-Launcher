@@ -106,11 +106,14 @@ public class OptiFineDownloadTask implements Runnable, Tools.DownloaderFeedback,
         // vanilla download (the old order) is how the token expired and OptiFine
         // answered the jar request with a 19-byte "Request not found." page.
         if(!downloadMinecraft(minecraftVersion)) {
-            if(mDownloaderThrowable instanceof Exception) {
-                mListener.onDownloadError((Exception) mDownloaderThrowable);
-            }else {
-                Exception exception = new Exception(mDownloaderThrowable);
-                mListener.onDownloadError(exception);
+            if (!mListenerNotified) {
+                mListenerNotified = true;
+                if(mDownloaderThrowable instanceof Exception) {
+                    mListener.onDownloadError((Exception) mDownloaderThrowable);
+                }else {
+                    Exception exception = new Exception(mDownloaderThrowable);
+                    mListener.onDownloadError(exception);
+                }
             }
             return false;
         }
@@ -233,7 +236,9 @@ public class OptiFineDownloadTask implements Runnable, Tools.DownloaderFeedback,
                 mMinecraftDownloadLock.wait();
             }
         }catch (InterruptedException e) {
-            e.printStackTrace();
+            Thread.currentThread().interrupt();
+            mDownloaderThrowable = e;
+            return false;
         }
         return mDownloaderThrowable == null;
     }

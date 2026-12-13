@@ -85,10 +85,13 @@ public class CustomJarInstallTask implements Runnable,
             }
             if (mMinecraftVersion != null && !mMinecraftVersion.isEmpty()
                     && !downloadMinecraft(mMinecraftVersion)) {
-                if (mDownloaderThrowable instanceof Exception) {
-                    mListener.onDownloadError((Exception) mDownloaderThrowable);
-                } else {
-                    mListener.onDownloadError(new Exception(mDownloaderThrowable));
+                if (!mListenerNotified) {
+                    mListenerNotified = true;
+                    if (mDownloaderThrowable instanceof Exception) {
+                        mListener.onDownloadError((Exception) mDownloaderThrowable);
+                    } else {
+                        mListener.onDownloadError(new Exception(mDownloaderThrowable));
+                    }
                 }
                 return;
             }
