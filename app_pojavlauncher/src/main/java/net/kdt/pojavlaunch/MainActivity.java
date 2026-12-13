@@ -22,7 +22,6 @@ import android.content.ServiceConnection;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.GradientDrawable;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.media.projection.MediaProjectionManager;
@@ -33,11 +32,9 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.ViewGroup;
-import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.os.IBinder;
 import android.util.Log;
 import android.view.InputDevice;
@@ -87,9 +84,6 @@ import net.kdt.pojavlaunch.utils.JREUtils;
 import net.kdt.pojavlaunch.utils.MCOptionUtils;
 import net.kdt.pojavlaunch.utils.TouchControllerUtils;
 import net.kdt.pojavlaunch.value.MinecraftAccount;
-import net.kdt.pojavlaunch.wardrobe.CosmeticCatalog;
-import net.kdt.pojavlaunch.wardrobe.EmoteCatalog;
-import net.kdt.pojavlaunch.wardrobe.WardrobeStore;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
 import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
 
@@ -493,7 +487,6 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
     protected void onPause() {
         net.kdt.pojavlaunch.performance.PerformanceEngine.onBackground(this);
         stopRecordingOverlayTicker();
-        removeWardrobeOverlay();
         stopFpsTicker();
         if(mGameStateController!=null)mGameStateController.paused();
         net.kdt.pojavlaunch.customcontrols.mouse.CustomCursorRenderer.setHostResumed(false);
@@ -1528,127 +1521,6 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
             });
         }
         overlay.setVisibility(View.GONE);
-    }
-
-    // ---------------------------------------------------------------------
-    // In-game wardrobe quick panels (M = emotes, L = looks by default)
-    // ---------------------------------------------------------------------
-
-    private View mWardrobeOverlay;
-
-    public void toggleEmoteOverlay() {
-        toggleWardrobeOverlay(true);
-    }
-
-    public void toggleCosmeticsOverlay() {
-        toggleWardrobeOverlay(false);
-    }
-
-    private void toggleWardrobeOverlay(boolean emotes) {
-        if (mWardrobeOverlay != null) {
-            boolean wasEmotes = Boolean.TRUE.equals(mWardrobeOverlay.getTag());
-            removeWardrobeOverlay();
-            if (wasEmotes == emotes) return;
-        }
-        showWardrobeOverlay(emotes);
-    }
-
-    private void showWardrobeOverlay(boolean emotes) {
-        ViewGroup host = findViewById(R.id.content_frame);
-        if (host == null) return;
-        int gap = Math.round(Tools.dpToPx(6));
-        int pad = Math.round(Tools.dpToPx(14));
-
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setTag(emotes);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(0xF218181B);
-        background.setCornerRadius(Tools.dpToPx(18));
-        background.setStroke(Math.max(1, Math.round(Tools.dpToPx(1))), 0x33FFFFFF);
-        panel.setBackground(background);
-        panel.setPadding(pad, Math.round(Tools.dpToPx(10)), pad, Math.round(Tools.dpToPx(10)));
-
-        TextView title = new TextView(this);
-        title.setText(emotes
-                ? "EMOTES  \u00b7  " + WardrobeStore.keyLabel(
-                        WardrobeStore.getBind(this, WardrobeStore.BIND_EMOTES))
-                : "LOOKS  \u00b7  " + WardrobeStore.keyLabel(
-                        WardrobeStore.getBind(this, WardrobeStore.BIND_COSMETICS)));
-        title.setTextColor(0xFFFFFFFF);
-        title.setTextSize(11f);
-        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
-        panel.addView(title);
-
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        rowParams.topMargin = Math.round(Tools.dpToPx(8));
-        panel.addView(row, rowParams);
-
-        if (emotes) {
-            String[] slots = WardrobeStore.getEmoteSlots(this);
-            for (String slot : slots) {
-                final EmoteCatalog.Emote emote = EmoteCatalog.byId(slot);
-                TextView cell = new TextView(this);
-                cell.setGravity(Gravity.CENTER);
-                cell.setTextSize(16f);
-                cell.setText(emote == null ? "+" : emote.label.substring(0, 1).toUpperCase());
-                cell.setTextColor(emote == null ? 0x66FFFFFF : 0xFF09090B);
-                GradientDrawable cellBackground = new GradientDrawable();
-                cellBackground.setCornerRadius(Tools.dpToPx(12));
-                cellBackground.setColor(emote == null ? 0x22FFFFFF : EmoteCatalog.colorFor(emote));
-                cell.setBackground(cellBackground);
-                LinearLayout.LayoutParams cellParams = new LinearLayout.LayoutParams(
-                        Math.round(Tools.dpToPx(46)), Math.round(Tools.dpToPx(46)));
-                cellParams.rightMargin = gap;
-                row.addView(cell, cellParams);
-                if (emote != null) {
-                    cell.setOnClickListener(v -> {
-                        Toast.makeText(this, emote.label, Toast.LENGTH_SHORT).show();
-                        removeWardrobeOverlay();
-                    });
-                }
-            }
-        } else {
-            for (int category = 0; category < CosmeticCatalog.CATEGORY_COUNT; category++) {
-                final CosmeticCatalog.Cosmetic item = CosmeticCatalog.byId(
-                        WardrobeStore.getCosmetic(this, category));
-                TextView chip = new TextView(this);
-                chip.setGravity(Gravity.CENTER);
-                chip.setTextSize(9.5f);
-                chip.setMaxLines(2);
-                chip.setText(CosmeticCatalog.categoryName(category)
-                        + "\n" + (item == null ? "None" : item.label));
-                chip.setTextColor(item == null ? 0x99FFFFFF : 0xFF09090B);
-                GradientDrawable chipBackground = new GradientDrawable();
-                chipBackground.setCornerRadius(Tools.dpToPx(12));
-                chipBackground.setColor(item == null ? 0x22FFFFFF : item.color);
-                chip.setBackground(chipBackground);
-                chip.setPadding(gap, gap, gap, gap);
-                LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
-                        Math.round(Tools.dpToPx(64)), Math.round(Tools.dpToPx(46)));
-                chipParams.rightMargin = gap;
-                row.addView(chip, chipParams);
-            }
-        }
-
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.gravity = Gravity.CENTER;
-        host.addView(panel, params);
-        mWardrobeOverlay = panel;
-        UiMotion.fadeInDown(panel, 0L);
-    }
-
-    private void removeWardrobeOverlay() {
-        View overlay = mWardrobeOverlay;
-        mWardrobeOverlay = null;
-        if (overlay == null) return;
-        android.view.ViewParent parent = overlay.getParent();
-        if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(overlay);
     }
 
     private static String formatDuration(long millis) {

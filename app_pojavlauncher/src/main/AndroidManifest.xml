@@ -70,12 +70,6 @@
             android:exported="false"
             android:screenOrientation="sensorLandscape" />
 
-        <!-- Emotes & cosmetics wardrobe (3D skin preview, slots, keybinds). -->
-        <activity
-            android:name=".wardrobe.WardrobeActivity"
-            android:exported="false"
-            android:screenOrientation="sensorLandscape" />
-
         <meta-data
             android:name="android.max_aspect"
             android:value="ratio_float" />
