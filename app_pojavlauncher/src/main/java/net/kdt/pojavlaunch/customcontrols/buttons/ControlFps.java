@@ -47,8 +47,8 @@ import net.kdt.pojavlaunch.utils.animation.MotionSpec;
  */
 public class ControlFps extends ControlButton {
 
-    /** Matches the launch HUD's cadence: live, but never jittery. */
-    private static final long TICK_INTERVAL_MS = 400L;
+    /** Matches the launch HUD's cadence: throttled >= 500ms so text updates never stutter gameplay. */
+    private static final long TICK_INTERVAL_MS = 500L;
     /** Presentation-only smoothing of real samples (no value is invented). */
     private static final float SMOOTHING = 0.45f;
 

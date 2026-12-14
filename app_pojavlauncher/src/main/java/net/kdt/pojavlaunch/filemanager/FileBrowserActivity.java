@@ -22,6 +22,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -213,10 +214,27 @@ public class FileBrowserActivity extends AppCompatActivity {
         if (!file.isDirectory()) actions.add("Share");
         actions.add("Copy path");
         actions.add("Properties");
+        final boolean canDelete = mRoot == null || !file.equals(mRoot);
+        if (canDelete) actions.add("Delete");
+
+        final int dangerColor = ContextCompat.getColor(this, R.color.zero_danger);
+        final int primaryColor = ContextCompat.getColor(this, R.color.zero_text_primary);
+        final android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<String>(
+                this, android.R.layout.select_dialog_item, actions) {
+            @Override
+            public View getView(int position, View convertView, android.view.ViewGroup parent) {
+                View view = super.getView(position, convertView, parent);
+                if (view instanceof TextView) {
+                    boolean isDelete = "Delete".equals(getItem(position));
+                    ((TextView) view).setTextColor(isDelete ? dangerColor : primaryColor);
+                }
+                return view;
+            }
+        };
 
         new AlertDialog.Builder(this)
                 .setTitle(file.getName())
-                .setItems(actions.toArray(new String[0]), (dialog, which) -> {
+                .setAdapter(adapter, (dialog, which) -> {
                     String action = actions.get(which);
                     if ("Open".equals(action)) {
                         if (file.isDirectory()) load(file);
@@ -225,12 +243,59 @@ public class FileBrowserActivity extends AppCompatActivity {
                         shareFile(file);
                     } else if ("Copy path".equals(action)) {
                         copyPath(file);
+                    } else if ("Delete".equals(action)) {
+                        confirmDelete(file);
                     } else {
                         showProperties(file);
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    private void confirmDelete(File file) {
+        if (file == null) return;
+        String kind = file.isDirectory() ? "folder" : "file";
+        String msg = file.isDirectory()
+                ? "Permanently delete \"" + file.getName() + "\" and all its contents?"
+                : "Permanently delete \"" + file.getName() + "\"?";
+        new AlertDialog.Builder(this)
+                .setTitle("Delete " + kind + "?")
+                .setMessage(msg)
+                .setPositiveButton("Delete", (d, w) -> deleteEntry(file))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void deleteEntry(File file) {
+        final File refreshDir = mCurrent;
+        mCopier.execute(() -> {
+            boolean ok = deleteRecursively(file);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                Toast.makeText(this,
+                        ok ? "Deleted" : "Could not delete " + file.getName(),
+                        Toast.LENGTH_SHORT).show();
+                if (refreshDir != null && refreshDir.equals(mCurrent)) {
+                    load(refreshDir);
+                }
+            });
+        });
+    }
+
+    private static boolean deleteRecursively(@Nullable File target) {
+        if (target == null || !target.exists()) return false;
+        boolean isSymlink = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O
+                && java.nio.file.Files.isSymbolicLink(target.toPath());
+        if (target.isDirectory() && !isSymlink) {
+            File[] children = target.listFiles();
+            if (children != null) {
+                for (File child : children) {
+                    if (!deleteRecursively(child)) return false;
+                }
+            }
+        }
+        return target.delete();
     }
 
     private void shareFile(File file) {

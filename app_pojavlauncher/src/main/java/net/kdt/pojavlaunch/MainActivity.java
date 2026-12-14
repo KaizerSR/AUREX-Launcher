@@ -587,10 +587,13 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
     private TextView mMemChip;
     private TextView mThermalChip;
     private net.kdt.pojavlaunch.customcontrols.KeystrokesOverlayView mKeystrokesOverlay;
+    private long mLastFpsSampleUptime;
     private long mLastMemorySampleUptime;
     private String mLastMemoryText = "RAM —";
     private long mLastThermalSampleUptime;
-    private static final long FPS_HUD_INTERVAL_MS = 750L;
+    private String mLastThermalText;
+    private String mLastRecordingTimerText;
+    private static final long FPS_HUD_INTERVAL_MS = 500L;
     private static final long MEMORY_HUD_INTERVAL_MS = 2500L;
 
     private boolean isDiagnosticHudEnabled(String key) {
@@ -607,8 +610,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
     // pulse on meaningful changes, and an optional fully transparent skin
     // (pref "fpsCounterTransparent") with a text shadow for readability.
     private int mLastShownFps = -1;
-    private int mDisplayedFps = -1;               // animated value actually on screen
-    private android.animation.ValueAnimator mFpsCountAnimator;
+    private int mDisplayedFps = -1;
     private boolean mFpsTransparentApplied;
     private boolean mFpsSkinInitialized;
     private android.graphics.drawable.GradientDrawable mFpsDot, mMemDot;
@@ -669,21 +671,9 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         final int dotColor = fps >= 60 ? 0xFF62D99B : (fps >= 30 ? 0xFFE8C989 : 0xFFFF6B6B);
         mFpsDot.setColor(dotColor);
 
-        // ── Rolling odometer: the number glides from the old value to the
-        // new one instead of teleporting — feels like a real instrument.
-        if (mDisplayedFps < 0 || !chip.isShown()) {
+        if (fps != mDisplayedFps || !chip.isShown()) {
             mDisplayedFps = fps;
             renderFpsText(chip, fps, color);
-        } else if (fps != mDisplayedFps) {
-            if (mFpsCountAnimator != null) mFpsCountAnimator.cancel();
-            mFpsCountAnimator = android.animation.ValueAnimator.ofInt(mDisplayedFps, fps);
-            mFpsCountAnimator.setDuration(420);
-            mFpsCountAnimator.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
-            mFpsCountAnimator.addUpdateListener(a -> {
-                mDisplayedFps = (int) a.getAnimatedValue();
-                renderFpsText(chip, mDisplayedFps, color);
-            });
-            mFpsCountAnimator.start();
         }
 
         // Soft breathing pulse on meaningful jumps (≥5 fps).
@@ -701,7 +691,11 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
     private void updateMemChipAdvanced(TextView chip, long mb) {
         applyHudSkin(chip);
         if (mMemDot == null) mMemDot = makeHudDot(chip);
-        if (mb < 0) { chip.setText("RAM —"); return; }
+        if (mb < 0) {
+            if (!"RAM —".contentEquals(chip.getText())) chip.setText("RAM —");
+            return;
+        }
+        if (mb == mLastShownMemMb && chip.getText().length() > 0) return;
 
         if (mDeviceTotalMemMb <= 0) {
             try {
@@ -885,6 +879,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
             showThermal = false;
         }
 
+        final long now = android.os.SystemClock.uptimeMillis();
         if (!showFps) {
             if (chip.getVisibility() != View.GONE) chip.setVisibility(View.GONE);
         } else {
@@ -892,8 +887,11 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
                 chip.setVisibility(View.VISIBLE);
                 restoreFpsChipPosition(chip, "fpsChipTx", "fpsChipTy");
             }
-            int fps = net.kdt.pojavlaunch.utils.FpsCounter.getFps();
-            if (fps >= 0) updateFpsChipAdvanced(chip, fps);
+            if (mLastFpsSampleUptime == 0 || now - mLastFpsSampleUptime >= FPS_HUD_INTERVAL_MS) {
+                int fps = net.kdt.pojavlaunch.utils.FpsCounter.getFps();
+                if (fps >= 0) updateFpsChipAdvanced(chip, fps);
+                mLastFpsSampleUptime = now;
+            }
         }
 
         TextView mem = mMemChip;
@@ -905,13 +903,12 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
                     mem.setVisibility(View.VISIBLE);
                     restoreFpsChipPosition(mem, "memChipTx", "memChipTy");
                 }
-                long now = android.os.SystemClock.uptimeMillis();
                 if (mLastMemorySampleUptime == 0
                         || now - mLastMemorySampleUptime >= MEMORY_HUD_INTERVAL_MS) {
                     mLastMemoryText = buildMemoryText();
                     mLastMemorySampleUptime = now;
+                    updateMemChipAdvanced(mem, mLastMemoryMb);
                 }
-                updateMemChipAdvanced(mem, mLastMemoryMb);
             }
         }
 
@@ -924,11 +921,14 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
                     therm.setVisibility(View.VISIBLE);
                     restoreFpsChipPosition(therm, "thermalChipTx", "thermalChipTy");
                 }
-                long now = android.os.SystemClock.uptimeMillis();
                 if (mLastThermalSampleUptime == 0
                         || now - mLastThermalSampleUptime >= MEMORY_HUD_INTERVAL_MS) {
                     applyHudSkin(therm);
-                    therm.setText(buildThermalBatteryText());
+                    String thermalText = buildThermalBatteryText();
+                    if (!thermalText.equals(mLastThermalText)) {
+                        therm.setText(thermalText);
+                        mLastThermalText = thermalText;
+                    }
                     mLastThermalSampleUptime = now;
                 }
             }
@@ -1249,12 +1249,16 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         sendKeyPress(LwjglGlfwKeycode.GLFW_KEY_F2);
     }
 
-    /** In-game menu → Record. Asks for consent when idle, stops the service when live. */
+    /** In-game menu → Record. Shows recording settings when idle, stops the service when live. */
     private void toggleRecording() {
         if (ScreenCaptureService.isRecording()) {
             ScreenCaptureService.stop(this);
             return;
         }
+        openRecordingSettingsDialog(true);
+    }
+
+    private void proceedStartRecording() {
         // Playback audio capture needs RECORD_AUDIO. Ask first, then open the
         // projection consent dialog whether or not the user grants it: a denial
         // simply records video only.
@@ -1265,6 +1269,102 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
             return;
         }
         launchProjectionConsent();
+    }
+
+    private void openRecordingSettingsDialog(boolean startOnConfirm) {
+        final SharedPreferences recPrefs = getSharedPreferences(
+                net.kdt.pojavlaunch.capture.RecordingPlan.PREFS_NAME, MODE_PRIVATE);
+        final String[] resLabels = {"480p", "720p", "1080p", "Native"};
+        final int[] resEdges = {854, 1280, 1920, 0};
+        final String[] fpsLabels = {"30 FPS", "60 FPS"};
+        final int[] fpsValues = {30, 60};
+
+        View content = getLayoutInflater().inflate(R.layout.dialog_recording_settings, null);
+        TextView subtitle = content.findViewById(R.id.rec_settings_subtitle);
+        android.widget.Spinner resSpinner = content.findViewById(R.id.rec_spinner_resolution);
+        android.widget.Spinner fpsSpinner = content.findViewById(R.id.rec_spinner_fps);
+
+        if (subtitle != null && !startOnConfirm) {
+            subtitle.setText("Changes are saved and apply to your next recording.");
+        }
+
+        resSpinner.setAdapter(createObsidianSpinnerAdapter(resLabels));
+        fpsSpinner.setAdapter(createObsidianSpinnerAdapter(fpsLabels));
+
+        int savedEdge = recPrefs.getInt(
+                net.kdt.pojavlaunch.capture.RecordingPlan.PREF_TARGET_LONG_EDGE,
+                net.kdt.pojavlaunch.capture.RecordingPlan.DEFAULT_LONG_EDGE);
+        int resIdx = 1; // 720p default
+        for (int i = 0; i < resEdges.length; i++) {
+            if (resEdges[i] == savedEdge) { resIdx = i; break; }
+        }
+        resSpinner.setSelection(resIdx);
+
+        int savedFps = recPrefs.getInt(
+                net.kdt.pojavlaunch.capture.RecordingPlan.PREF_TARGET_FPS,
+                net.kdt.pojavlaunch.capture.RecordingPlan.DEFAULT_FPS);
+        fpsSpinner.setSelection(savedFps >= 60 ? 1 : 0);
+
+        final android.widget.AdapterView.OnItemSelectedListener persistListener =
+                new android.widget.AdapterView.OnItemSelectedListener() {
+                    @Override
+                    public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
+                        int edge = resEdges[Math.max(0, Math.min(resSpinner.getSelectedItemPosition(), resEdges.length - 1))];
+                        int fps = fpsValues[Math.max(0, Math.min(fpsSpinner.getSelectedItemPosition(), fpsValues.length - 1))];
+                        recPrefs.edit()
+                                .putInt(net.kdt.pojavlaunch.capture.RecordingPlan.PREF_TARGET_LONG_EDGE, edge)
+                                .putInt(net.kdt.pojavlaunch.capture.RecordingPlan.PREF_TARGET_FPS, fps)
+                                .apply();
+                    }
+
+                    @Override
+                    public void onNothingSelected(AdapterView<?> parent) {}
+                };
+        resSpinner.setOnItemSelectedListener(persistListener);
+        fpsSpinner.setOnItemSelectedListener(persistListener);
+
+        new AlertDialog.Builder(this, R.style.ZeroAlertDialog)
+                .setView(content)
+                .setPositiveButton(startOnConfirm ? "Start Recording" : getString(R.string.zero_controls_done), (d, w) -> {
+                    int edge = resEdges[Math.max(0, Math.min(resSpinner.getSelectedItemPosition(), resEdges.length - 1))];
+                    int fps = fpsValues[Math.max(0, Math.min(fpsSpinner.getSelectedItemPosition(), fpsValues.length - 1))];
+                    recPrefs.edit()
+                            .putInt(net.kdt.pojavlaunch.capture.RecordingPlan.PREF_TARGET_LONG_EDGE, edge)
+                            .putInt(net.kdt.pojavlaunch.capture.RecordingPlan.PREF_TARGET_FPS, fps)
+                            .commit();
+                    if (startOnConfirm) proceedStartRecording();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private ArrayAdapter<String> createObsidianSpinnerAdapter(String[] items) {
+        final int textPrimary = androidx.core.content.ContextCompat.getColor(this, R.color.zero_text_primary);
+        final int bgCard = androidx.core.content.ContextCompat.getColor(this, R.color.zero_surface_elevated);
+        return new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, items) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                View v = super.getView(position, convertView, parent);
+                if (v instanceof TextView) {
+                    ((TextView) v).setTextColor(textPrimary);
+                    ((TextView) v).setTextSize(13f);
+                }
+                return v;
+            }
+
+            @Override
+            public View getDropDownView(int position, View convertView, ViewGroup parent) {
+                View v = super.getDropDownView(position, convertView, parent);
+                v.setBackgroundColor(bgCard);
+                if (v instanceof TextView) {
+                    TextView tv = (TextView) v;
+                    tv.setTextColor(textPrimary);
+                    int pad = Math.round(12f * getResources().getDisplayMetrics().density);
+                    tv.setPadding(pad, pad, pad, pad);
+                }
+                return v;
+            }
+        };
     }
 
     private void launchProjectionConsent() {
@@ -1434,7 +1534,11 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         mRecordingOverlay.bringToFront();
 
         if (mRecordingTimer != null) {
-            mRecordingTimer.setText(formatDuration(ScreenCaptureService.getElapsedMs()));
+            String formatted = formatDuration(ScreenCaptureService.getElapsedMs());
+            if (!formatted.equals(mLastRecordingTimerText)) {
+                mRecordingTimer.setText(formatted);
+                mLastRecordingTimerText = formatted;
+            }
         }
         boolean paused = ScreenCaptureService.isPaused();
         if (mRecordingPause != null) {
@@ -1523,6 +1627,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         mRecordingOverlay = overlay;
         mRecordingTimer = overlay.findViewById(R.id.rec_overlay_timer);
         mRecordingPause = overlay.findViewById(R.id.rec_overlay_pause);
+        View recSettings = overlay.findViewById(R.id.rec_overlay_settings);
         View stop = overlay.findViewById(R.id.rec_overlay_stop);
 
         if (mRecordingPause != null) {
@@ -1530,6 +1635,9 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
                 ScreenCaptureService.togglePause(MainActivity.this);
                 updateRecordingOverlay();
             });
+        }
+        if (recSettings != null) {
+            recSettings.setOnClickListener(v -> openRecordingSettingsDialog(false));
         }
         if (stop != null) {
             stop.setOnClickListener(v -> {

@@ -350,9 +350,9 @@ public class MinecraftGLSurface extends View implements GrabListener, DirectGame
                 CallbackBridge.sendScroll(event.getAxisValue(MotionEvent.AXIS_HSCROLL), event.getAxisValue(MotionEvent.AXIS_VSCROLL));
                 return true;
             case MotionEvent.ACTION_BUTTON_PRESS:
-                return sendMouseButtonUnconverted(event.getActionButton(),true);
+                return handleMouseButtonEvent(event, true);
             case MotionEvent.ACTION_BUTTON_RELEASE:
-                return sendMouseButtonUnconverted(event.getActionButton(),false);
+                return handleMouseButtonEvent(event, false);
             default:
                 return false;
         }
@@ -424,6 +424,48 @@ public class MinecraftGLSurface extends View implements GrabListener, DirectGame
         return (event.getFlags() & KeyEvent.FLAG_FALLBACK) == KeyEvent.FLAG_FALLBACK;
     }
 
+    private static int sLastMouseButtonState = 0;
+
+    /**
+     * Handle mouse button press/release events, including side buttons
+     * ({@link MotionEvent#BUTTON_BACK} and {@link MotionEvent#BUTTON_FORWARD})
+     * reported either via {@link MotionEvent#getActionButton()} or {@link MotionEvent#getButtonState()}.
+     */
+    public static boolean handleMouseButtonEvent(MotionEvent event, boolean status) {
+        if (event == null) return false;
+        int actionButton = event.getActionButton();
+        int state = event.getButtonState();
+        int changed = state ^ sLastMouseButtonState;
+        boolean handled = false;
+        if (actionButton != 0) {
+            handled = sendMouseButtonUnconverted(actionButton, status);
+        }
+        if ((changed & MotionEvent.BUTTON_BACK) != 0 && actionButton != MotionEvent.BUTTON_BACK) {
+            sendMouseButton(LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_4, (state & MotionEvent.BUTTON_BACK) != 0);
+            handled = true;
+        }
+        if ((changed & MotionEvent.BUTTON_FORWARD) != 0 && actionButton != MotionEvent.BUTTON_FORWARD) {
+            sendMouseButton(LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_5, (state & MotionEvent.BUTTON_FORWARD) != 0);
+            handled = true;
+        }
+        if (actionButton == 0 && !handled && changed != 0) {
+            int[] maskToGlfw = {
+                    MotionEvent.BUTTON_PRIMARY, LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_LEFT,
+                    MotionEvent.BUTTON_TERTIARY, LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_MIDDLE,
+                    MotionEvent.BUTTON_SECONDARY, LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_RIGHT
+            };
+            for (int i = 0; i < maskToGlfw.length; i += 2) {
+                int mask = maskToGlfw[i];
+                if ((changed & mask) != 0) {
+                    sendMouseButton(maskToGlfw[i + 1], (state & mask) != 0);
+                    handled = true;
+                }
+            }
+        }
+        sLastMouseButtonState = state;
+        return handled;
+    }
+
     /** Convert the mouse button, then send it
      * @return Whether the event was processed
      */
@@ -438,6 +480,12 @@ public class MinecraftGLSurface extends View implements GrabListener, DirectGame
                 break;
             case MotionEvent.BUTTON_SECONDARY:
                 glfwButton = LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_RIGHT;
+                break;
+            case MotionEvent.BUTTON_BACK:
+                glfwButton = LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_4;
+                break;
+            case MotionEvent.BUTTON_FORWARD:
+                glfwButton = LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_5;
                 break;
         }
         if(glfwButton == -256) return false;
