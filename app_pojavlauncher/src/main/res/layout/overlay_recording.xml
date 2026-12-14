@@ -37,6 +37,17 @@
         android:src="@drawable/ic_pause"
         app:tint="#FFFFFF" />
 
+    <ImageButton
+        android:id="@+id/rec_overlay_settings"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Recording settings"
+        android:padding="7dp"
+        android:src="@drawable/ic_sharp_settings_24"
+        app:tint="#FFFFFF" />
+
     <TextView
         android:id="@+id/rec_overlay_stop"
         android:layout_width="wrap_content"

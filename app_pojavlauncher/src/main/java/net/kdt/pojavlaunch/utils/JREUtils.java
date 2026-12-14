@@ -527,9 +527,9 @@ public class JREUtils {
         List<String> userArgs = getJavaArgs(activity, runtimeHome, userArgsString);
         Logger.appendToLog("=== LAUNCH: Java args parsed ===");
 
-        // A -Xmx supplied by the profile/user is authoritative. Detect it before the
-        // purge below so the smart hardware heap never overwrites an explicit choice.
+        // A -Xmx or -XX:ActiveProcessorCount supplied by the profile/user is authoritative.
         boolean hasCustomXmx = hasArgPrefix(userArgs, "-Xmx");
+        boolean hasCustomActiveProcessors = hasArgPrefix(userArgs, "-XX:ActiveProcessorCount");
 
         //Remove arguments that can interfere with the good working of the launcher
         purgeArg(userArgs,"-Xms");
@@ -543,8 +543,7 @@ public class JREUtils {
         purgeArg(userArgs, "-Dorg.lwjgl.opengl.libname");
         // Don't let the user specify a custom Freetype library (as the user is unlikely to specify a version compiled for Android)
         purgeArg(userArgs, "-Dorg.lwjgl.freetype.libname");
-        // Overridden by us to specify the exact number of cores that the android system has
-        purgeArg(userArgs, "-XX:ActiveProcessorCount");
+        if (!hasCustomActiveProcessors) purgeArg(userArgs, "-XX:ActiveProcessorCount");
 
         //Add automatically generated args
         net.kdt.pojavlaunch.performance.PerformancePolicy perfPolicy =
@@ -556,19 +555,19 @@ public class JREUtils {
         String smartGc = firstGcFlag(smartJvmArgs);
 
         int heapForInitialRam;
+        int initialRam;
         if (hasCustomXmx) {
             heapForInitialRam = parseXmxMb(userArgs, 1024);
+            initialRam = Math.max(256, Math.min(1024, heapForInitialRam / 2));
+            initialRam = Math.max(256, (initialRam / 128) * 128);
             Log.i("ProfileLaunch", "Custom -Xmx found; preserving it and skipping smart JVM heap/GC");
         } else {
+            // Set -Xms equal to -Xmx when not overridden to avoid heap-resize GC pauses at startup.
             heapForInitialRam = smartHeapMb;
-            Log.i("ProfileLaunch", "Smart JVM heap: -Xmx" + smartHeapMb
+            initialRam = smartHeapMb;
+            Log.i("ProfileLaunch", "Smart JVM heap: -Xms/-Xmx" + smartHeapMb
                     + "M from device total memory");
         }
-        // Do not commit the whole Xmx heap at startup. On Android, Xms=Xmx plus
-        // AlwaysPreTouch competes with the GPU/OS and can trigger LMK or long
-        // first-frame stalls. Grow from a modest, aligned initial heap instead.
-        int initialRam = Math.max(256, Math.min(1024, heapForInitialRam / 2));
-        initialRam = Math.max(256, (initialRam / 128) * 128);
         userArgs.add("-Xms" + initialRam + "M");
         if (!hasCustomXmx) {
             userArgs.add("-Xmx" + smartHeapMb + "M");
@@ -624,12 +623,11 @@ public class JREUtils {
         // We don't have jemalloc for our LWJGL so set the allocator to system to avoid error logs
         userArgs.add("-Dorg.lwjgl.system.allocator=system");
 
-        // Some phones are not using the right number of cores, fix that. Capped at the core count the
-        // device profile measured: the JVM otherwise spins GC and JIT workers for CPUs it is never
-        // scheduled onto on a big.LITTLE phone.
-        int processorCount = perfPolicy != null ? perfPolicy.device.cores
-                : java.lang.Runtime.getRuntime().availableProcessors();
-        userArgs.add("-XX:ActiveProcessorCount=" + Math.max(1, Math.min(processorCount, 8)));
+        // Clamp default ActiveProcessorCount to 4 on big.LITTLE devices unless user overrode.
+        if (!hasCustomActiveProcessors) {
+            int actualCores = java.lang.Runtime.getRuntime().availableProcessors();
+            userArgs.add("-XX:ActiveProcessorCount=" + Math.max(1, Math.min(actualCores, 4)));
+        }
         // Adds/changes methods for compatibility
         userArgs.add("-javaagent:"+new File(Tools.DIR_DATA,"methods_injector_agent/methods_injector_agent.jar").getAbsolutePath());
 

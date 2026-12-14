@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 
+import net.kdt.pojavlaunch.Architecture;
 import net.kdt.pojavlaunch.JMinecraftVersionList;
 import net.kdt.pojavlaunch.PojavApplication;
 import net.kdt.pojavlaunch.R;
@@ -116,7 +117,12 @@ public final class LaunchFlightCheck {
         int jsonJava = extractJavaRequirementFromJson(versionId, mcVersionString, mcVersion);
         int requiredJava = computeMinimumJavaVersion(parsed, mcVersionString, jsonJava);
 
-        // 1. Selected Java Runtime verification
+        // 1. Architecture & Java Runtime verification
+        if (Architecture.is32BitsDevice() && parsed != null && parsed[0] >= 26) {
+            warnings.add("32-bit Device Unsupported for MC " + mcVersionString
+                    + ": Minecraft 26.x+ requires a 64-bit device and runtime (Java "
+                    + requiredJava + "+).");
+        }
         String selectedRtName = Tools.getSelectedRuntime(profile);
         Runtime selectedRt = selectedRtName != null ? MultiRTUtils.forceReread(selectedRtName) : null;
         if (selectedRt == null || selectedRt.versionString == null || selectedRt.javaVersion <= 0) {

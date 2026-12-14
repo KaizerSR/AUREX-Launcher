@@ -8,6 +8,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.media.projection.MediaProjection;
@@ -157,12 +158,17 @@ public class ScreenCaptureService extends Service {
             return;
         }
 
-        RecordingPlan plan = RecordingPlan.create(getResources().getDisplayMetrics());
+        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+        SharedPreferences recPrefs = getSharedPreferences(RecordingPlan.PREFS_NAME, MODE_PRIVATE);
+        int targetLongEdge = recPrefs.getInt(RecordingPlan.PREF_TARGET_LONG_EDGE, RecordingPlan.DEFAULT_LONG_EDGE);
+        int targetFps = recPrefs.getInt(RecordingPlan.PREF_TARGET_FPS, RecordingPlan.DEFAULT_FPS);
+        RecordingPlan plan = RecordingPlan.create(metrics, targetLongEdge, targetFps);
         if (plan == null) {
             toast(getString(R.string.zero_capture_unsupported));
             shutdownForeground();
             return;
         }
+        boolean droppedTo30 = plan.droppedTo30Fps;
 
         try {
             MediaProjectionManager manager =
@@ -186,7 +192,26 @@ public class ScreenCaptureService extends Service {
                     == PackageManager.PERMISSION_GRANTED;
             recorder = new ScreenRecorder(projection, plan, CapturePaths.newRecording(this),
                     audioAllowed);
-            recorder.start();
+            try {
+                recorder.start();
+            } catch (Throwable startFailure) {
+                if (plan.frameRate > RecordingPlan.DEFAULT_FPS) {
+                    android.util.Log.w(TAG, "Encoder rejected " + plan.frameRate + "fps, dropping to 30fps", startFailure);
+                    try { recorder.stop(); } catch (Throwable ignored) {}
+                    RecordingPlan fallbackPlan = RecordingPlan.create(
+                            metrics, targetLongEdge, RecordingPlan.DEFAULT_FPS);
+                    if (fallbackPlan == null) throw startFailure;
+                    droppedTo30 = true;
+                    recorder = new ScreenRecorder(projection, fallbackPlan, CapturePaths.newRecording(this),
+                            audioAllowed);
+                    recorder.start();
+                } else {
+                    throw startFailure;
+                }
+            }
+            if (droppedTo30) {
+                toast("Dropped to 30fps for compatibility");
+            }
             final ScreenRecorder startedRecorder = recorder;
             sClean = recorder.isClean();
             sRecording = true;

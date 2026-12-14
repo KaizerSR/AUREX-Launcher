@@ -175,9 +175,9 @@ public class AndroidPointerCapture implements ViewTreeObserver.OnWindowFocusChan
             case MotionEvent.ACTION_MOVE:
                 return true;
             case MotionEvent.ACTION_BUTTON_PRESS:
-                return MinecraftGLSurface.sendMouseButtonUnconverted(event.getActionButton(), true);
+                return MinecraftGLSurface.handleMouseButtonEvent(event, true);
             case MotionEvent.ACTION_BUTTON_RELEASE:
-                return MinecraftGLSurface.sendMouseButtonUnconverted(event.getActionButton(), false);
+                return MinecraftGLSurface.handleMouseButtonEvent(event, false);
             case MotionEvent.ACTION_SCROLL:
                 CallbackBridge.sendScroll(
                         event.getAxisValue(MotionEvent.AXIS_HSCROLL),
