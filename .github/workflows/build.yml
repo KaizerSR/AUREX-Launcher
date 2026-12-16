@@ -1,5 +1,8 @@
 name: Build AUREX Launcher
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [ "main", "master", "develop" ]
@@ -43,3 +46,16 @@ jobs:
         name: AUREX-Launcher-Beta-v0.1
         path: app_pojavlauncher/build/outputs/apk/debug/*.apk
         if-no-files-found: error
+    - name: Publish Beta release
+      if: github.event_name == 'workflow_dispatch'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        APK=$(find app_pojavlauncher/build/outputs/apk/debug -name '*.apk' | head -1)
+        cp "$APK" AUREX-Launcher-Beta-v0.1.apk
+        gh release create v0.1 AUREX-Launcher-Beta-v0.1.apk --title "AUREX Launcher Beta v0.1" --notes "First AUREX Launcher beta, based on Zero Launcher v1.2.3.
+
+Changelog:
+- Initial public beta
+- Real Minecraft Java launcher engine
+- AUREX branding and UI coming in next builds" || gh release upload v0.1 AUREX-Launcher-Beta-v0.1.apk --clobber
