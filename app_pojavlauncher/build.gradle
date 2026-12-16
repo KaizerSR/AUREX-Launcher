@@ -92,7 +92,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.zerolauncher.app"
+        applicationId "com.kaizersr.aurex"
         minSdkVersion 21
         targetSdkVersion 34
         versionCode 10020003
@@ -137,9 +137,9 @@ android {
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.customDebug
-            resValue 'string', 'application_package', 'com.zerolauncher.app.debug'
-            resValue 'string', 'storageProviderAuthorities', 'com.zerolauncher.app.scoped.gamefolder.debug'
-            resValue 'string', 'shareProviderAuthority', 'com.zerolauncher.app.scoped.controlfolder.debug'
+            resValue 'string', 'application_package', 'com.kaizersr.aurex.debug'
+            resValue 'string', 'storageProviderAuthorities', 'com.kaizersr.aurex.debug.gamefolder'
+            resValue 'string', 'shareProviderAuthority', 'com.kaizersr.aurex.debug.controlfolder'
         }
         proguard {
             initWith debug
@@ -164,9 +164,9 @@ android {
             if (signingConfigs.release.storeFile != null) {
                 signingConfig signingConfigs.release
             }
-            resValue 'string', 'storageProviderAuthorities', 'com.zerolauncher.app.gamefolder'
-            resValue 'string', 'shareProviderAuthority', 'com.zerolauncher.app.controlfolder'
-            resValue 'string', 'application_package', 'com.zerolauncher.app'
+            resValue 'string', 'storageProviderAuthorities', 'com.kaizersr.aurex.gamefolder'
+            resValue 'string', 'shareProviderAuthority', 'com.kaizersr.aurex.controlfolder'
+            resValue 'string', 'application_package', 'com.kaizersr.aurex'
         }
         gplay {
             initWith release
