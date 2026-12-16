@@ -33,20 +33,21 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class UpdateChecker {
     private static final String TAG = "UpdateChecker";
-    private static final String LATEST_RELEASE_API =
-            "https://api.github.com/repos/VenZ9/Zero-Launcher/releases/latest";
-    private static final String FALLBACK_RELEASE_URL =
-            "https://github.com/VenZ9/Zero-Launcher/releases/latest";
+    // AUREX Stage 2B-1: Zero GitHub updater disabled; no endpoint is configured.
+    private static final String LATEST_RELEASE_API = "";
+    private static final String FALLBACK_RELEASE_URL = "";
     private static final String PREFS_NAME = "zero_update_checker";
     private static final String KEY_DISMISSED_VERSION = "dismissed_version";
     private static final int TIMEOUT_MS = 8000;
 
+    private static volatile boolean sUpdateChecksEnabled = false; // Stage 2B-1 kill switch
     private static final AtomicBoolean sCheckedThisLaunch = new AtomicBoolean(false);
 
     private UpdateChecker() {}
 
     /** Runs the GitHub latest-release check on a background thread once per app launch. */
     public static void checkForUpdates(@NonNull Activity activity) {
+        if (!sUpdateChecksEnabled) return; // No automatic update checks / in-app APK installation
         if (!sCheckedThisLaunch.compareAndSet(false, true)) return;
         final WeakReference<Activity> activityRef = new WeakReference<>(activity);
         final Context appContext = activity.getApplicationContext();
