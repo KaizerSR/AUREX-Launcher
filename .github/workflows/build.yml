@@ -53,9 +53,5 @@ jobs:
       run: |
         APK=$(find app_pojavlauncher/build/outputs/apk/debug -name '*.apk' | head -1)
         cp "$APK" AUREX-Launcher-Beta-v0.1.apk
-        gh release create v0.1 AUREX-Launcher-Beta-v0.1.apk --title "AUREX Launcher Beta v0.1" --notes "First AUREX Launcher beta, based on Zero Launcher v1.2.3.
+        gh release create v0.1 AUREX-Launcher-Beta-v0.1.apk --title "AUREX Launcher Beta v0.1" --notes "First AUREX beta based on Zero Launcher v1.2.3. Initial public beta with real Minecraft Java engine." || gh release upload v0.1 AUREX-Launcher-Beta-v0.1.apk --clobber
 
-Changelog:
-- Initial public beta
-- Real Minecraft Java launcher engine
-- AUREX branding and UI coming in next builds" || gh release upload v0.1 AUREX-Launcher-Beta-v0.1.apk --clobber
