@@ -41,6 +41,7 @@ public class CsFirebaseMessagingService extends FirebaseMessagingService {
     private static final String TOPIC_SERVER_NEWS = "server_news";
     private static final String TOPIC_MAINTENANCE = "maintenance";
 
+    private static volatile boolean sFcmEnabled = false; // Stage 2B-1 kill switch
     private static volatile String sCachedToken = null;
 
     /**
@@ -75,16 +76,13 @@ public class CsFirebaseMessagingService extends FirebaseMessagingService {
      * and automatically subscribes to initial topics.
      */
     public static void initFcm(Context context) {
+        if (!sFcmEnabled) return; // FCM disabled, no token/topic subscriptions
         createNotificationChannels(context);
         if (net.kdt.pojavlaunch.performance.GameSessionState.isGameActive()) return;
 
         FirebaseMessaging messaging = FirebaseMessaging.getInstance();
 
         // Subscribe to required topics automatically
-        messaging.subscribeToTopic(TOPIC_UPDATES);
-        messaging.subscribeToTopic(TOPIC_ANNOUNCEMENTS);
-        messaging.subscribeToTopic(TOPIC_SERVER_NEWS);
-        messaging.subscribeToTopic(TOPIC_MAINTENANCE);
 
         // Obtain token for testing in debug mode (never exposed in normal UI)
         try {
@@ -110,15 +108,10 @@ public class CsFirebaseMessagingService extends FirebaseMessagingService {
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "New FCM Token: " + token);
         }
-        // During gameplay retain only the lightweight token/notification path.
-        if (net.kdt.pojavlaunch.performance.GameSessionState.isGameActive()) return;
+        if (!sFcmEnabled) return; // No topic re-subscription on token refresh
         // Re-subscribe to required topics automatically on token refresh
         try {
             FirebaseMessaging messaging = FirebaseMessaging.getInstance();
-            messaging.subscribeToTopic(TOPIC_UPDATES);
-            messaging.subscribeToTopic(TOPIC_ANNOUNCEMENTS);
-            messaging.subscribeToTopic(TOPIC_SERVER_NEWS);
-            messaging.subscribeToTopic(TOPIC_MAINTENANCE);
         } catch (Throwable ignored) {}
     }
 
@@ -128,6 +121,7 @@ public class CsFirebaseMessagingService extends FirebaseMessagingService {
      * the App Version chip in the About screen so regular users never see it.
      */
     public static void showFcmTokenDebugDialog(android.app.Activity act) {
+        if (!sFcmEnabled) return; // FCM token debug dialog disabled
         if (act == null || act.isFinishing() || act.isDestroyed()) return;
 
         android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(act);
@@ -200,6 +194,7 @@ public class CsFirebaseMessagingService extends FirebaseMessagingService {
 
     @Override
     public void onMessageReceived(@NonNull RemoteMessage remoteMessage) {
+        if (!sFcmEnabled) return; // Service is also removed from the manifest
         super.onMessageReceived(remoteMessage);
 
         Map<String, String> data = remoteMessage.getData();

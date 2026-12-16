@@ -68,6 +68,7 @@ public final class FirebaseSyncManager {
     private static final String PREF_SEEN_ANN = "seen_announcements";
     private static final String PREF_SEEN_NTF = "seen_notifications";
 
+    private static volatile boolean sRemoteChannelsEnabled = false; // Stage 2B-1 kill switch
     private static final Handler UI = new Handler(Looper.getMainLooper());
     private static final AtomicBoolean sStarted = new AtomicBoolean(false);
 
@@ -88,36 +89,20 @@ public final class FirebaseSyncManager {
 
     /** Call from the launcher's onResume. Idempotent + cheap. */
     public static void onResume(Context ctx) {
-        loadCache(ctx);
-        if (!isConfigured(ctx)) return;
-        start(ctx);
-        UI.post(() -> {
-            Activity act = ctx instanceof Activity ? (Activity) ctx : null;
-            if (act == null || act.isFinishing()) return;
-            checkForUpdate(act);
-            showAnnouncements(act);
-            showNotifications(act);
-        });
+        // AUREX Stage 2B-1: Firebase remote channels are disabled.
+        // No cache load, no listeners, no announcements, no update checks.
     }
 
     /** The database URL: settings override, else google-services.json value. */
     public static String effectiveDbUrl(Context ctx) {
-        String custom = dbUrlFromPrefs(ctx);
-        if (!custom.isEmpty()) return custom;
-        try {
-            int resId = ctx.getResources().getIdentifier("firebase_database_url", "string", ctx.getPackageName());
-            if (resId != 0) {
-                String res = ctx.getString(resId);
-                if (res != null && res.startsWith("https://")) return res;
-            }
-        } catch (Throwable ignored) {}
-        return "https://cs-launcher-v3-default-rtdb.asia-southeast1.firebasedatabase.app";
+        // AUREX Stage 2B-1: no Firebase database is configured.
+        // The former hard-coded Zero/CS fallback URL has been removed.
+        return "";
     }
 
     public static boolean isConfigured(Context ctx) {
-        String url = effectiveDbUrl(ctx);
-        if (url == null || url.isEmpty()) return false;
-        return prefs(ctx).getBoolean(PREF_ENABLED, true);
+        // Kill switch: Firebase sync is off regardless of any stored preference.
+        return false;
     }
 
     private static SharedPreferences prefs(Context ctx) {
@@ -131,6 +116,7 @@ public final class FirebaseSyncManager {
     }
 
     private static void start(Context ctx) {
+        if (!sRemoteChannelsEnabled) return; // never start Firebase listeners/FCM
         if (net.kdt.pojavlaunch.performance.GameSessionState.isGameActiveCached()
                 || !net.kdt.pojavlaunch.performance.LauncherQuietPolicy.backgroundTrafficAllowed()) {
             // A game session owns the phone; the Maximum profile asks for the same even if the
@@ -232,10 +218,7 @@ public final class FirebaseSyncManager {
 
     /** True when a newer published version exists than the running build. */
     public static boolean hasUpdate() {
-        String remote = sUpdate.optString("version", "").trim();
-        if (remote.isEmpty()) return false;
-        String local = net.kdt.pojavlaunch.BuildConfig.VERSION_NAME;
-        return isNewerVersion(remote, local);
+        return false; // Remote update channel disabled (Stage 2B-1).
     }
 
     public static boolean isNewerVersion(String remote, String local) {
@@ -259,91 +242,16 @@ public final class FirebaseSyncManager {
         }
     }
 
-    public static boolean isForceUpdate() { return sUpdate.optBoolean("force", false); }
+    public static boolean isForceUpdate() { return false; }
 
     // ─────────────────────────── UI: update ───────────────────────────
 
     public static void checkForUpdateFromFcm(Activity act, String version, String url, String changelog) {
-        if (version != null && !version.trim().isEmpty() && url != null && !url.trim().isEmpty()) {
-            try {
-                sUpdate.put("version", version);
-                sUpdate.put("url", url);
-                sUpdate.put("changelog", changelog != null ? changelog : "");
-            } catch (Throwable ignored) {}
-        }
-        if (hasUpdate()) {
-            checkForUpdate(act);
-        } else {
-            checkForUpdateManual(act);
-        }
+        // Disabled: FCM-triggered updates / remote APK installation are off.
     }
 
     public static void checkForUpdate(Activity act) {
-        if (!hasUpdate()) return;
-        String version = sUpdate.optString("version", "?");
-        String url = sUpdate.optString("url", "");
-        String changelog = sUpdate.optString("changelog", "");
-        boolean force = isForceUpdate();
-
-        String dismissed = act.getSharedPreferences("cs_updater", Context.MODE_PRIVATE).getString("dismissed_update_version", "");
-        if (!force && dismissed.equals(version)) {
-            Log.i(TAG, "Update " + version + " was previously dismissed or installed by user; skipping auto-popup.");
-            return;
-        }
-
-        try {
-            final android.app.Dialog dialog = new android.app.Dialog(act, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
-            if (dialog.getWindow() != null) {
-                dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
-            }
-            dialog.setContentView(R.layout.dialog_launcher_update);
-            dialog.setCancelable(!force);
-            dialog.setCanceledOnTouchOutside(false);
-
-            TextView tvTitle = dialog.findViewById(R.id.tv_update_title);
-            TextView tvVersion = dialog.findViewById(R.id.tv_update_version);
-            TextView tvChangelog = dialog.findViewById(R.id.tv_update_changelog);
-            View progressContainer = dialog.findViewById(R.id.update_progress_container);
-            TextView tvProgressText = dialog.findViewById(R.id.tv_update_progress_text);
-            ProgressBar progressBar = dialog.findViewById(R.id.update_progress_bar);
-            TextView btnLater = dialog.findViewById(R.id.btn_update_later);
-            TextView btnUpdate = dialog.findViewById(R.id.btn_update_now);
-
-            if (tvTitle != null) tvTitle.setText("UPDATE");
-            if (tvVersion != null) tvVersion.setText("New version available — v" + version);
-            if (tvChangelog != null) {
-                tvChangelog.setText((force
-                        ? "A new version is REQUIRED to continue playing.\n\n"
-                        : "") + (changelog.isEmpty() ? "New features, performance enhancements, and bug fixes." : changelog));
-            }
-
-            if (btnLater != null) {
-                if (force) {
-                    btnLater.setVisibility(View.GONE);
-                } else {
-                    btnLater.setOnClickListener(v -> {
-                        act.getSharedPreferences("cs_updater", Context.MODE_PRIVATE).edit()
-                           .putString("dismissed_update_version", version)
-                           .apply();
-                        dialog.dismiss();
-                    });
-                }
-            }
-
-            if (btnUpdate != null) {
-                btnUpdate.setOnClickListener(v -> {
-                    if (url.isEmpty()) {
-                        tvProgressText.setText("Error: Download URL is missing.");
-                        if (progressContainer != null) progressContainer.setVisibility(View.VISIBLE);
-                        return;
-                    }
-                    downloadUpdateApkInLauncher(act, url, version, dialog, progressContainer, tvProgressText, progressBar, btnLater, btnUpdate);
-                });
-            }
-            dialog.show();
-        } catch (Throwable t) {
-            Log.w(TAG, "checkForUpdate dialog failed", t);
-        }
+        // Disabled: no Firebase force-update dialog.
     }
 
     private static void downloadUpdateApkInLauncher(Activity act, String urlStr, String version,
@@ -655,10 +563,6 @@ public final class FirebaseSyncManager {
     // ─────────────────────────── Manual Update Check (Settings) ───────────────────────────
 
     public static void checkForUpdateManual(Activity act) {
-        if (hasUpdate()) {
-            checkForUpdate(act);
-        } else {
-            CsPopup.show(act, "✅ Zero Launcher is up to date!");
-        }
+        CsPopup.show(act, "Update checks are disabled in this build.");
     }
 }
