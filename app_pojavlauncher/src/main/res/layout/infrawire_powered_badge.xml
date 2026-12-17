@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Small premium badge: "Powered by Infrawire Cloud Infrastructure" -->
+<!-- Small premium badge: "Infrawire badge (disabled)" -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/infrawire_powered_badge"
     android:layout_width="match_parent"

@@ -14,7 +14,7 @@ import androidx.fragment.app.FragmentActivity;
 import net.kdt.pojavlaunch.Tools;
 
 /**
- * Central hub for the Infrawire Official Partner integration.
+ * Central hub for the Disabled Infrawire integration.
  *
  * Single source of truth for partner branding, links and the "explore partner"
  * navigation so every placement (home card, partners page, downloads badge,
@@ -22,9 +22,12 @@ import net.kdt.pojavlaunch.Tools;
  */
 public final class InfrawirePartner {
 
+    // Disabled: AUREX has no Infrawire partnership, so partner screens stay inaccessible.
+    public static final boolean PARTNER_SCREENS_ENABLED = false;
+
     public static final String NAME = "Infrawire";
     public static final String TAGLINE = "High-Performance VPS & Cloud Hosting";
-    public static final String SUB_TEXT = "Official Cloud Hosting Partner of Zero Launcher";
+    public static final String SUB_TEXT = "";
     public static final String DESCRIPTION =
             "Infrawire is the Official Hosting Partner of Zero Launcher, providing "
                     + "high-performance VPS and cloud infrastructure on latest-generation "
@@ -45,6 +48,7 @@ public final class InfrawirePartner {
 
     /** Open an external partner link in the device browser (never a WebView). */
     public static void openLink(@NonNull Context context, @NonNull String url) {
+        if (!PARTNER_SCREENS_ENABLED) return;
         if (context instanceof Activity) {
             Tools.openURL((Activity) context, url);
         } else {
@@ -54,8 +58,9 @@ public final class InfrawirePartner {
         }
     }
 
-    /** Navigate to the full Official Partners page inside the launcher. */
+    /** Navigate to the full Disabled Infrawire page inside the launcher. */
     public static void openPartnerPage(@NonNull FragmentActivity activity) {
+        if (!PARTNER_SCREENS_ENABLED) return;
         Tools.swapFragment(activity, InfrawirePartnerFragment.class,
                 InfrawirePartnerFragment.TAG, null);
     }

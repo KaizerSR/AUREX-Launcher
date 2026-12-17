@@ -1099,10 +1099,10 @@ public class LauncherActivity extends BaseActivity {
     }
 
     /**
-     * Infrawire Official Partner welcome dialog. Shown once (flag persisted),
-     * never again. Explore opens the partner page; Skip just dismisses.
+     * Infrawire welcome dialog (disabled; no partnership is claimed).
      */
     private void maybeShowInfrawireWelcome() {
+        if (!net.kdt.pojavlaunch.sponsor.InfrawirePartner.PARTNER_SCREENS_ENABLED) return;
         if (net.kdt.pojavlaunch.sponsor.InfrawirePartner.wasWelcomeShown(this)) return;
         View root = findViewById(android.R.id.content);
         if (root == null) return;

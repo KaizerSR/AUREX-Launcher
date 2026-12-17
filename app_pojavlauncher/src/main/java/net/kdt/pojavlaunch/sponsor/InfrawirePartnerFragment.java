@@ -16,7 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import net.kdt.pojavlaunch.R;
 
 /**
- * Official Partners page — Infrawire presented as the launcher's Official
+ * Disabled Infrawire page — Infrawire presented as the launcher's Official
  * Hosting Partner. Premium, calm and informative; every action opens the
  * device browser (no WebView, no interruptions, no forced ads).
  */
@@ -61,12 +61,14 @@ public class InfrawirePartnerFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
+        if (!InfrawirePartner.PARTNER_SCREENS_ENABLED) return new View(inflater.getContext());
         return inflater.inflate(R.layout.fragment_infrawire_partner, container, false);
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        if (!InfrawirePartner.PARTNER_SCREENS_ENABLED) return;
 
         // Back
         View back = view.findViewById(R.id.infrawire_back_button);
