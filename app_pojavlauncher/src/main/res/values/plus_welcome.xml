@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="plus_welcome_title">ZERO LAUNCHER</string>
+    <string name="plus_welcome_title">AUREX LAUNCHER</string>
     <string name="plus_welcome_subtitle">OBSIDIAN EDITION  ·  FOR MOBILE</string>
-    <string name="plus_welcome_hero">Welcome to\nZero Launcher</string>
+    <string name="plus_welcome_hero">Welcome to\nAUREX Launcher</string>
     <string name="plus_welcome_intro">Engineered for peak mobile FPS, unified mod &amp; instance management, and zero bloat.</string>
     <string name="plus_welcome_kicker">POWER FEATURES READY</string>
     <string name="plus_welcome_cancel">Cancel</string>
@@ -10,7 +10,7 @@
     <string name="plus_welcome_continue">START THE QUICK TOUR</string>
     <string name="plus_welcome_note">You can revisit this tour from Settings → About at any time.</string>
 
-    <string name="plus_welcome_body">Welcome to Zero Launcher. Key highlights:\n\n• ACCOUNTS — sign in with Microsoft, Ely.by, or play offline.\n• PROFILES — every Minecraft version from 1.8 to 1.21+, plus Fabric, Forge, NeoForge, Quilt and modpacks.\n• ZERO ENGINE — tuned GC strategies, ADPF core scheduling, Mesa shader cache, and live thermal guard.\n• CONTROLS — customizable HUD, keystrokes overlay, touch controls, and gamepad mapping.\n• UPDATES — instant in-app update checks and crash diagnostics.</string>
+    <string name="plus_welcome_body">Welcome to AUREX Launcher. Key highlights:\n\n• ACCOUNTS — sign in with Microsoft, Ely.by, or play offline.\n• PROFILES — every Minecraft version from 1.8 to 1.21+, plus Fabric, Forge, NeoForge, Quilt and modpacks.\n• AUREX ENGINE — tuned GC strategies, ADPF core scheduling, Mesa shader cache, and live thermal guard.\n• CONTROLS — customizable HUD, keystrokes overlay, touch controls, and gamepad mapping.\n• UPDATES — instant in-app update checks and crash diagnostics.</string>
 
     <string name="plus_welcome_g_accounts">A</string>
     <string name="plus_welcome_t_accounts">Accounts &amp; 3D Skin Preview</string>
@@ -21,7 +21,7 @@
     <string name="plus_welcome_d_profiles">Create Vanilla, Fabric, Forge, NeoForge, Quilt or Modpack builds, clone/export backups, and install FPS mod bundles in one tap.</string>
 
     <string name="plus_welcome_g_perf">Z</string>
-    <string name="plus_welcome_t_perf">Zero Turbo Performance Engine</string>
+    <string name="plus_welcome_t_perf">AUREX Turbo Performance Engine</string>
     <string name="plus_welcome_d_perf">Choose Balanced, Competitive FPS, Modded Low-Stutter, or Cool presets — with G1/ZGC collector tuning, glthread &amp; ADPF.</string>
 
     <string name="plus_welcome_g_controls">C</string>
@@ -33,6 +33,6 @@
     <string name="plus_welcome_d_updates">Built-in Server Hub pinger, live log viewer, crash diagnostics, and automatic in-app update delivery.</string>
 
     <string name="plus_welcome_chip_versions">1.8 → 1.21+  ·  every loader</string>
-    <string name="plus_welcome_chip_mods">Zero Turbo  ·  G1 / ZGC  ·  ADPF</string>
+    <string name="plus_welcome_chip_mods">AUREX Turbo  ·  G1 / ZGC  ·  ADPF</string>
     <string name="plus_welcome_chip_control">Touch · Gamepad · Keystrokes HUD</string>
 </resources>

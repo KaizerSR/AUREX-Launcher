@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Profile Editor (Zero Design System) -->
+    <!-- Profile Editor (AUREX Design System) -->
     <string name="zero_prof_logs">Logs</string>
     <string name="zero_prof_general_desc">Profile name, Minecraft version and game folder.</string>
     <string name="zero_prof_game_dir">Game Directory</string>
@@ -32,7 +32,7 @@
     <string name="zero_prof_glyph_gl">GL</string>
     <string name="zero_prof_glyph_java">J</string>
 
-    <!-- Version Create (Zero Design System) -->
+    <!-- Version Create (AUREX Design System) -->
     <string name="zero_prof_vcreate_title">Create Version</string>
     <string name="zero_prof_vcreate_subtitle">CUSTOM PROFILE ARCHITECT</string>
     <string name="zero_prof_vcreate_badge">CUSTOM</string>

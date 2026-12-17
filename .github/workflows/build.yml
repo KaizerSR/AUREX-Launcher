@@ -43,7 +43,7 @@ jobs:
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: AUREX-Launcher-Beta-v0.1
+        name: AUREX-Launcher
         path: app_pojavlauncher/build/outputs/apk/debug/*.apk
         if-no-files-found: error
     - name: Publish Beta release
