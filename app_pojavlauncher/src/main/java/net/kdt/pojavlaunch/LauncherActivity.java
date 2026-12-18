@@ -996,9 +996,6 @@ public class LauncherActivity extends BaseActivity {
             maybeShowRuntimeWizard();
         }
 
-        // AUREX Stage 2B-2 Commit 0: Discord SDK/RPC initialization disabled
-        // (gaming-sdk.com). Libraries remain for Stage 2C removal; do not
-        // reference DiscordRPC here, its static initializer loads native libs.
     }
 
     /** Cinematic Zero Launcher startup reveal animation (skippable on tap). */
@@ -1252,7 +1249,6 @@ public class LauncherActivity extends BaseActivity {
 
         getSupportFragmentManager().unregisterFragmentLifecycleCallbacks(mFragmentCallbackListener);
 
-        // AUREX Stage 2B-2 Commit 0: Discord RPC disabled, nothing to clear.
     }
 
     /** Custom implementation to feel more natural when a backstack isn't present */

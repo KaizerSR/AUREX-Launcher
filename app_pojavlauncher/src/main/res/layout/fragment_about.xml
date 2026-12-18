@@ -188,60 +188,6 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <!-- Discord Link -->
-                <LinearLayout
-                    android:id="@+id/about_link_discord" android:visibility="gone"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_zero_pill_1px"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="9dp">
-
-                    <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_discord"
-                        app:tint="@color/zero_text_primary" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="sans"
-                            android:text="@string/cs_about_discord_title"
-                            android:textColor="@color/zero_text_primary"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="@string/cs_about_discord_sub"
-                            android:textColor="@color/zero_text_secondary"
-                            android:textSize="9.5sp" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="monospace"
-                        android:text="↗"
-                        android:textColor="@color/zero_accent"
-                        android:textSize="12sp" />
-                </LinearLayout>
 
                 <!-- Email Support Link -->
                 <LinearLayout
@@ -425,29 +371,6 @@
                             android:textSize="9.5sp" />
                     </LinearLayout>
 
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="30dp"
-                        android:background="@drawable/ss_value_pill"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="12dp">
-
-                        <ImageView
-                            android:layout_width="14dp"
-                            android:layout_height="14dp"
-                            android:contentDescription="@null"
-                            android:src="@drawable/ic_discord" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="7dp"
-                            android:fontFamily="monospace"
-                            android:text="Discord"
-                            android:textColor="@color/zero_text_primary"
-                            android:textSize="10.5sp" />
-                    </LinearLayout>
                 </LinearLayout>
 
                 <!-- 02 · OPEN SOURCE ATTRIBUTIONS -->

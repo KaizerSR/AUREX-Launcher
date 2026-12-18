@@ -378,7 +378,6 @@
     <string name="controller_remapper_expand_entry">Tuș kodlarını değiștirmek için genişlet</string>
     <string name="preference_remap_controller_title">Kontrolcü tuș atamalarını değiştir</string>
     <string name="preference_remap_controller_description">Her bir kontrolcü düğmesine atanmış klavye tuşlarını değiştirmenizi sağlar</string>
-    <string name="mcl_button_discord">Discord</string>
     <string name="ltw_render_distance_warning_msg">Ekran kartınız, Sodium veya benzeri modlar olmadan 7\'nin üzerinde görüş mesafesi işleyemez. “Tamam”a tıkladığınızda görüş mesafesi otomatik olarak düşürülecek.</string>
     <string name="mcl_button_open_directory">Oyun dizinini aç</string>
     <string name="local_login_bad_username_title">Kullanım için uyumsuz Kullanıcı adı</string>
@@ -425,7 +424,7 @@
     <string name="preference_force_enable_touchcontroller_description">DokunmatikKontrolcü entegrasyonunu zorla aktif eder, öyleki mod dosyası bulunmasa bile.</string>
     <string name="preference_touchcontroller_vibrate_length_title">DokunmatikKontrolcü titreşim uzunluğu</string>
     <string name="preference_touchcontroller_vibrate_length_description">DokunmatikKontrolcü kullanılır iken oluşan titreşim uzunluğunu ayarla.</string>
-    <string name="error_vanilla_json_corrupt">Vanila json dosyaları görünüşe göre bozulmuş veya deforme halde. Lütfen Github veya discord\'a bir Hata raporu yollayınız.</string>
+    <string name="error_vanilla_json_corrupt">Vanila json dosyaları görünüşe göre bozulmuş veya deforme halde. Lütfen Github bir Hata raporu yollayınız.</string>
     <string name="preference_ask_for_microphone_title">Mikrofona izin ver</string>
     <string name="download">Download</string>
 </resources>

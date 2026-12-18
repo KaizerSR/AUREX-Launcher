@@ -379,7 +379,6 @@
     <string name="controller_remapper_expand_entry">展開以更改鍵碼</string>
     <string name="preference_remap_controller_title">更改手柄按鍵綁定</string>
     <string name="preference_remap_controller_description">允許您修改每個手柄按鈕綁定的鍵盤按鍵</string>
-    <string name="mcl_button_discord">Discord</string>
     <string name="ltw_render_distance_warning_msg">如果沒有 Sodium 或其他類似模組，你的 GPU 將無法渲染 7 以上的渲染距離。點擊「確定」後，顯示距離將自動減小。</string>
     <string name="mcl_button_open_directory">打開游戲資料夾</string>
     <string name="local_login_bad_username_title">用户名非法</string>
@@ -426,7 +425,7 @@
     <string name="preference_force_enable_touchcontroller_description">即使未找到模組文件，也強制啟用觸屏控制器集成。</string>
     <string name="preference_touchcontroller_vibrate_length_title">觸屏控制器振動時長</string>
     <string name="preference_touchcontroller_vibrate_length_description">設置使用觸屏控制器時的振動時長。</string>
-    <string name="error_vanilla_json_corrupt">原版 JSON 似乎已損壞。請在 GitHub 或 Discord 上提交錯誤報告。</string>
+    <string name="error_vanilla_json_corrupt">原版 JSON 似乎已損壞。請在 GitHub 上提交錯誤報告。</string>
     <string name="preference_ask_for_microphone_title">允許麥克風</string>
     <string name="preference_ask_for_microphone_description">點擊以重新請求通知權限，Simple Voice Chat 等語音聊天模組需要此權限。</string>
     <string name="download">Download</string>

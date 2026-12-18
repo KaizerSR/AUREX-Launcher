@@ -546,7 +546,6 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         if (minecraftGLView != null) minecraftGLView.releaseHostResources();
         CallbackBridge.removeGrabListener(touchpad);
         CallbackBridge.removeGrabListener(minecraftGLView);
-        // AUREX Stage 2B-2 Commit 0: Discord RPC disabled, nothing to clear.
         ContextExecutor.clearActivity();
     }
 
@@ -1121,9 +1120,6 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         LauncherProfiles.load();
         int requiredJavaVersion = 8;
         if(version.javaVersion != null) requiredJavaVersion = version.javaVersion.majorVersion;
-        // AUREX Stage 2B-2 Commit 0: Discord SDK/RPC initialization disabled
-        // (gaming-sdk.com). Libraries remain for Stage 2C removal; do not
-        // reference DiscordRPC here, its static initializer loads native libs.
         Tools.launchMinecraft(this, minecraftAccount, minecraftProfile, versionId, requiredJavaVersion);
         //Note that we actually stall in the above function, even if the game crashes. But let's be safe.
         Tools.runOnUiThread(()-> mServiceBinder.isActive = false);

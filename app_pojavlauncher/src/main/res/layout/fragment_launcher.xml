@@ -26,7 +26,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- WIKI | DISCORD -->
+            <!-- WIKI -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -47,13 +47,6 @@
                     android:background="?attr/colorDivider"
                     android:layout_marginVertical="@dimen/padding_large" />
 
-                <com.kdt.mcgui.LauncherMenuButton
-                    android:id="@+id/discord_button"
-                    style="@style/LauncherMenuButton.Universal"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:text="@string/mcl_button_discord"
-                    android:drawableStart="@drawable/ic_discord" />
 
             </LinearLayout>
 

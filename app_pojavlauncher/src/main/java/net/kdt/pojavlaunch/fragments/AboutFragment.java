@@ -28,7 +28,6 @@ public class AboutFragment extends Fragment {
     public static final String TAG = "AboutFragment";
 
     private static final String URL_GITHUB = net.kdt.pojavlaunch.CsLinks.GITHUB;
-    private static final String URL_DISCORD = net.kdt.pojavlaunch.CsLinks.DISCORD;
     private static final String URL_SUPPORT = "mailto:zerolauncher.zero@gmail.com";
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
@@ -58,7 +57,6 @@ public class AboutFragment extends Fragment {
 
         // Links
         wireLink(view, R.id.about_link_github, URL_GITHUB);
-        wireLink(view, R.id.about_link_discord, URL_DISCORD);
         wireLink(view, R.id.about_link_support, URL_SUPPORT);
 
         // ── Entrance choreography (best & fast; no-op when animations Off) ──
@@ -90,7 +88,6 @@ public class AboutFragment extends Fragment {
                 cascade(view.findViewById(R.id.about_libs_card), 380);
                 cascade(view.findViewById(R.id.about_links_heading), 210);
                 cascade(view.findViewById(R.id.about_link_github), 260);
-                cascade(view.findViewById(R.id.about_link_discord), 310);
                 cascade(view.findViewById(R.id.about_link_support), 360);
                 cascade(view.findViewById(R.id.about_legal_heading), 430);
                 cascade(view.findViewById(R.id.about_legal_card), 480);

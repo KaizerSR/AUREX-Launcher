@@ -378,7 +378,6 @@
     <string name="controller_remapper_expand_entry">Rozbal pro změny kódů kláves</string>
     <string name="preference_remap_controller_title">Změnit nastavení kláves ovladače</string>
     <string name="preference_remap_controller_description">Umožňuje změnit jaké klávesy každé tlačítko ovladače produkuje</string>
-    <string name="mcl_button_discord">Discord</string>
     <string name="ltw_render_distance_warning_msg">Tvá GPU není schopna vykreslovat víc než 7 chunků dohledu bez Sodium či podobnách módů. Vykreslovací vzdálenost bude snížena kliknete-li \"OK\".</string>
     <string name="mcl_button_open_directory">Otevřít složku hry</string>
     <string name="local_login_bad_username_title">Špatné uživatelské jméno</string>
@@ -425,7 +424,7 @@
     <string name="preference_force_enable_touchcontroller_description">Vynutit povolení integrace dotykového ovládání, i když není nalezen soubor módu.</string>
     <string name="preference_touchcontroller_vibrate_length_title">Délka vibrací dotykového ovládání</string>
     <string name="preference_touchcontroller_vibrate_length_description">Nastavte délku vibrací při použití dotykového ovládání.</string>
-    <string name="error_vanilla_json_corrupt">Vanilla json se zdá být poškozen. Pošlete prosím zprávu o chybě na github nebo discord.</string>
+    <string name="error_vanilla_json_corrupt">Vanilla json se zdá být poškozen. Pošlete prosím zprávu o chybě na github.</string>
     <string name="preference_ask_for_microphone_title">Povolit mikrofon</string>
     <string name="preference_ask_for_microphone_description">Kliknutím znovu požádáte o dotaz na oprávnění, které je vyžadováno pro módy s hlasovým vstupem jako je Simple Voice Chat.</string>
     <string name="download">Download</string>

@@ -378,7 +378,6 @@
     <string name="controller_remapper_expand_entry">Mở rộng để thay đổi mã phím</string>
     <string name="preference_remap_controller_title">Thay đổi sơ đồ phím tay cầm</string>
     <string name="preference_remap_controller_description">Cho phép bạn sửa đổi sơ đồ phím được gán với mỗi nút của tay cầm</string>
-    <string name="mcl_button_discord">Discord</string>
     <string name="ltw_render_distance_warning_msg">GPU của bạn không thể kết xuất với khoảng cách trên 7 đoạn khúc nếu không cài đặt Sodium hoặc các bản mod tương tự khác. Khoảng cách kết xuất sẽ tự động giảm xuống khi bạn nhấn \"OK\".</string>
     <string name="mcl_button_open_directory">Mở thư mục trò chơi</string>
     <string name="local_login_bad_username_title">Tên người dùng không phù hợp</string>
@@ -425,6 +424,6 @@
     <string name="preference_force_enable_touchcontroller_description">Buộc kích hoạt tích hợp TouchController, ngay cả khi chưa cài mod này.</string>
     <string name="preference_touchcontroller_vibrate_length_title">Thời lượng rung TouchController</string>
     <string name="preference_touchcontroller_vibrate_length_description">Định thời lượng rung khi sử dụng TouchController.</string>
-    <string name="error_vanilla_json_corrupt">Tệp json gốc có vẻ đã bị hỏng. Vui lòng báo lỗi qua GitHub hoặc Discord.</string>
+    <string name="error_vanilla_json_corrupt">Tệp json gốc có vẻ đã bị hỏng. Vui lòng báo lỗi qua GitHub.</string>
     <string name="download">Download</string>
 </resources>

@@ -13,13 +13,10 @@ import androidx.annotation.NonNull;
  *
  * <p>The About page, the CS Client promo and now the home brand cluster all
  * point at the same channels; keeping the URLs here means one edit updates
- * every button. {@link #open} tries the native app first (the YouTube /
- * Discord app claims these URLs) and falls back to the browser.
+ * every button. {@link #open} tries the native app first (the YouTube app) when installed, otherwise the browser.
  */
 public final class CsLinks {
 
-    /** Zero Launcher community Discord. */
-    public static final String DISCORD = "https://discord.gg/PkF4EjyyAJ";
     /** Same channel as {@code CsClientPromoDialog}. */
     public static final String YOUTUBE = "https://youtube.com/@craft-studio-official";
     public static final String WEBSITE = "https://cs-launchel.vercel.app/";
