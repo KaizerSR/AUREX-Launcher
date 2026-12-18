@@ -7,7 +7,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -44,21 +43,7 @@ public class AboutFragment extends Fragment {
         TextView versionChip = view.findViewById(R.id.about_version_chip);
         if (versionChip != null) {
             String ver = BuildConfig.VERSION_NAME != null ? BuildConfig.VERSION_NAME : "1.2.0";
-            versionChip.setText(ver.startsWith("v") ? ver : "v" + ver);
-            // Temporary debug/testing feature: tap version chip 20 times to unlock & view FCM token
-            versionChip.setOnClickListener(new View.OnClickListener() {
-                private int clicks = 0;
-                @Override
-                public void onClick(View v) {
-                    clicks++;
-                    if (clicks >= 20) {
-                        clicks = 0;
-                        Toast.makeText(requireContext(), "FCM Debug Token Unlocked!", Toast.LENGTH_SHORT).show();
-                        net.kdt.pojavlaunch.remote.CsFirebaseMessagingService.showFcmTokenDebugDialog(requireActivity());
-                    }
-                }
-            });
-        }
+            versionChip.setText(ver.startsWith("v") ? ver : "v" + ver);        }
 
         // Back
         View back = view.findViewById(R.id.about_back_button);

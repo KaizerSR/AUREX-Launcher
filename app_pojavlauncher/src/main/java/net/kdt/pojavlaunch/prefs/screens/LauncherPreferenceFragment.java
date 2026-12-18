@@ -104,7 +104,7 @@ public class LauncherPreferenceFragment extends Fragment
     // grouped under its old section name — nothing was removed, it was moved.
     /** Keys shown on the four simple pages (filtered out of Advanced so nothing appears twice). */
     private static final java.util.Set<String> SIMPLE_KEYS = new java.util.HashSet<>(java.util.Arrays.asList(
-            "check_for_update_btn", "launcher_animations", "launcher_transition_style", "launcher_animate_speed",
+            "launcher_animations", "launcher_transition_style", "launcher_animate_speed",
             "downloadSource", "force_english", "verifyManifest", "notification_permission_request",
             "perf_presets_general", "perf_presets_game", "perf_presets_display", "perf_presets_launcher", "perf_presets_graphics", "perf_presets_java", "perf_presets",
             "allocation", "ram_effective_info", PerformanceMode.PREF_KEY, "install_jre", "javaArgs", "java_sandbox", "disable_autojre_select",
@@ -592,7 +592,7 @@ public class LauncherPreferenceFragment extends Fragment
         if (catName == null) return "";
         switch (catName) {
             case "General":
-                return "Updates, downloads, smart boot logs, and manifest verification";
+                return "Downloads, smart boot logs, and manifest verification";
             case "Appearance":
                 return "Obsidian & Violet theme swatches, UI motion curves, speed & language";
             case "Zero Profiles":
@@ -661,7 +661,7 @@ public class LauncherPreferenceFragment extends Fragment
     private List<SettingItem> buildRootCategoryItems() {
         List<SettingItem> rootItems = new ArrayList<>();
         rootItems.add(new SettingItem("cat_general", SettingItem.TYPE_CATEGORY_LINK,
-                "General", "Updates, downloads, smart boot logs, manifest verify", "General"));
+                "General", "Downloads, smart boot logs, manifest verify", "General"));
         rootItems.add(new SettingItem("cat_appearance", SettingItem.TYPE_CATEGORY_LINK,
                 "Appearance", "Theme palette, UI animations, transition curves & language", "Appearance"));
         rootItems.add(new SettingItem("cat_performance", SettingItem.TYPE_CATEGORY_LINK,
@@ -756,9 +756,6 @@ public class LauncherPreferenceFragment extends Fragment
             case "General":
                 items.add(new SettingItem("perf_presets_general", SettingItem.TYPE_PRESET_PANEL,
                         "Quick Device Optimizer", "1-Click auto-tuning for your device", null));
-                items.add(new SettingItem("check_for_update_btn", SettingItem.TYPE_ACTION,
-                        "Check for updates", "See if a newer Zero Launcher is available", null)
-                        .setAction(() -> net.kdt.pojavlaunch.remote.FirebaseSyncManager.checkForUpdateManual(requireActivity())));
                 items.add(new SettingItem("launcher_animations", SettingItem.TYPE_DROPDOWN,
                         "Animations", "Turn launcher animations on or off", "full")
                         .setDropdownOptions(new String[]{"On", "Off"}, new String[]{"full", "off"}));
@@ -995,12 +992,6 @@ public class LauncherPreferenceFragment extends Fragment
                 case "Launcher Settings":
                     List<SettingItem> launcherItems = new ArrayList<>();
                     launcherItems.add(new SettingItem("perf_presets_launcher", SettingItem.TYPE_PRESET_PANEL, "Performance Presets", "", null));
-                    launcherItems.add(new SettingItem("check_for_update_btn", SettingItem.TYPE_ACTION,
-                            "Check for Update",
-                            "Check online for the latest Zero Launcher release",
-                            null).setAction(() -> {
-                        net.kdt.pojavlaunch.remote.FirebaseSyncManager.checkForUpdateManual(requireActivity());
-                    }));
                     launcherItems.add(new SettingItem("force_english", SettingItem.TYPE_SWITCH, getString(R.string.preference_force_english_title), getString(R.string.preference_force_english_description), false));
                     launcherItems.add(new SettingItem("notification_permission_request", SettingItem.TYPE_SWITCH, getString(R.string.preference_ask_for_notification_title), getString(R.string.preference_ask_for_notification_description), false));
                     launcherItems.add(new SettingItem("microphone_permission_request", SettingItem.TYPE_SWITCH, getString(R.string.preference_ask_for_microphone_title), getString(R.string.preference_ask_for_microphone_description), false));
@@ -1188,12 +1179,6 @@ public class LauncherPreferenceFragment extends Fragment
 
                 case "Maintenance":
                     List<SettingItem> advItems = new ArrayList<>();
-                    advItems.add(new SettingItem("check_for_update_adv_btn", SettingItem.TYPE_ACTION,
-                            "Check for Update",
-                            "Check online for the latest Zero Launcher release",
-                            null).setAction(() -> {
-                        net.kdt.pojavlaunch.remote.FirebaseSyncManager.checkForUpdateManual(requireActivity());
-                    }));
                     advItems.add(new SettingItem("clear_cache_files", SettingItem.TYPE_ACTION, "Clear Shader & Temporary Caches", "Free up storage by deleting temporary rendering files", null).setAction(() -> {
                         try {
                             clearCacheLocal(requireContext());
