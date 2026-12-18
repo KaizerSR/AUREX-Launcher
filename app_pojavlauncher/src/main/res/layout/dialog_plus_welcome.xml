@@ -62,7 +62,7 @@
                         android:layout_height="36dp"
                         android:layout_gravity="center"
                         android:contentDescription="@string/plus_welcome_title"
-                        android:src="@drawable/ic_zero_launcher_symbol" />
+                        android:src="@drawable/ic_aurex_logo" />
                 </FrameLayout>
 
                 <LinearLayout

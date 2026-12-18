@@ -60,7 +60,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="sans"
                         android:letterSpacing="0.16"
-                        android:text="ZERO STUDIO"
+                        android:text="AUREX STUDIO"
                         android:textColor="@color/zero_accent_light"
                         android:textSize="8.5sp"
                         android:textStyle="bold" />

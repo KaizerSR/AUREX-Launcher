@@ -94,7 +94,7 @@
                     android:adjustViewBounds="true"
                     android:contentDescription="@string/cs_about_name"
                     android:scaleType="fitStart"
-                    android:src="@drawable/ic_zero_launcher_symbol" />
+                    android:src="@drawable/ic_aurex_logo" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -190,7 +190,7 @@
 
                 <!-- Discord Link -->
                 <LinearLayout
-                    android:id="@+id/about_link_discord"
+                    android:id="@+id/about_link_discord" android:visibility="gone"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -245,7 +245,7 @@
 
                 <!-- Email Support Link -->
                 <LinearLayout
-                    android:id="@+id/about_link_support"
+                    android:id="@+id/about_link_support" android:visibility="gone"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -371,7 +371,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="monospace"
                         android:letterSpacing="0.12"
-                        android:text="ZERO LAUNCHER"
+                        android:text="AUREX LAUNCHER"
                         android:textColor="@color/zero_accent"
                         android:textSize="9sp" />
                 </LinearLayout>
@@ -395,7 +395,7 @@
                             android:layout_height="34dp"
                             android:layout_gravity="center"
                             android:contentDescription="@null"
-                            android:src="@drawable/ic_zero_launcher_symbol" />
+                            android:src="@drawable/ic_aurex_logo" />
                     </FrameLayout>
 
                     <LinearLayout

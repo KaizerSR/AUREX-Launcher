@@ -56,7 +56,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans"
                 android:letterSpacing="0.16"
-                android:text="ZERO ENGINE · INPUT"
+                android:text="AUREX ENGINE · INPUT"
                 android:textColor="@color/zero_accent_light"
                 android:textSize="8.5sp"
                 android:textStyle="bold" />
@@ -211,7 +211,7 @@
                             android:id="@+id/cursor_pack_creator"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Zero Studio"
+                            android:text="AUREX Studio"
                             android:textColor="@color/zero_text_secondary"
                             android:textSize="11sp" />
 

@@ -55,7 +55,7 @@
                     android:clipToOutline="true"
                     android:contentDescription="@null"
                     android:scaleType="centerCrop"
-                    android:src="@drawable/ic_zero_launcher_symbol" />
+                    android:src="@drawable/ic_aurex_logo" />
             </FrameLayout>
 
             <LinearLayout

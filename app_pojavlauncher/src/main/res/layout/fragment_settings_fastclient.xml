@@ -47,7 +47,7 @@
                         android:layout_gravity="center"
                         android:contentDescription="Zero Turbo Engine"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/ic_zero_launcher_symbol" />
+                        android:src="@drawable/ic_aurex_logo" />
                 </FrameLayout>
 
                 <LinearLayout

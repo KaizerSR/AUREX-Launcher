@@ -49,7 +49,7 @@
                 android:layout_width="50dp"
                 android:layout_height="50dp"
                 android:layout_gravity="center"
-                android:src="@drawable/ic_zero_launcher_symbol" />
+                android:src="@drawable/ic_aurex_logo" />
         </FrameLayout>
 
         <TextView

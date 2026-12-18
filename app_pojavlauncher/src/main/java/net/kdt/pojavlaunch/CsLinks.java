@@ -24,7 +24,7 @@ public final class CsLinks {
     public static final String YOUTUBE = "https://youtube.com/@craft-studio-official";
     public static final String WEBSITE = "https://cs-launchel.vercel.app/";
     /** Zero Launcher source repository. */
-    public static final String GITHUB = "https://github.com/VenZ9/Zero-Launcher";
+    public static final String GITHUB = "https://github.com/KaizerSR/AUREX-Launcher";
 
     private CsLinks() {}
 

@@ -303,9 +303,9 @@ public class VersionCreateFragment extends Fragment implements CropperUtils.Crop
             case LDR_FORGE:    return R.drawable.ic_forge;
             case LDR_NEOFORGE: return R.drawable.ic_neoforge_profile;
             case LDR_VANILLA:  return R.drawable.img_crafting_table;
-            case LDR_JAR:      return R.drawable.ic_zero_launcher_symbol;
+            case LDR_JAR:      return R.drawable.ic_aurex_logo;
             case LDR_OPTIFINE: return R.drawable.ic_optifine;
-            default:           return R.drawable.ic_zero_launcher_symbol;
+            default:           return R.drawable.ic_aurex_logo;
         }
     }
 
@@ -316,7 +316,7 @@ public class VersionCreateFragment extends Fragment implements CropperUtils.Crop
         mIconView.setImageResource(res);
         mIconView.setColorFilter(null);
         float d = getResources().getDisplayMetrics().density;
-        int pad = (int) ((res == R.drawable.ic_zero_launcher_symbol ? 10 : 8) * d);
+        int pad = (int) ((res == R.drawable.ic_aurex_logo ? 10 : 8) * d);
         mIconView.setPadding(pad, pad, pad, pad);
         mIconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
     }

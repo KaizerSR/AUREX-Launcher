@@ -115,7 +115,7 @@
                                     android:layout_height="24dp"
                                     android:layout_gravity="center"
                                     android:contentDescription="@string/pt_bta_name"
-                                    android:src="@drawable/ic_zero_launcher_symbol" />
+                                    android:src="@drawable/ic_aurex_logo" />
                             </FrameLayout>
 
                             <TextView

@@ -53,7 +53,7 @@
                     android:layout_height="46dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/app_name"
-                    android:src="@drawable/ic_zero_launcher_symbol" />
+                    android:src="@drawable/ic_aurex_logo" />
             </FrameLayout>
         </FrameLayout>
 
@@ -64,7 +64,7 @@
             android:layout_marginTop="20dp"
             android:fontFamily="sans"
             android:letterSpacing="0.20"
-            android:text="ZERO LAUNCHER"
+            android:text="AUREX LAUNCHER"
             android:textColor="@color/zero_text_primary"
             android:textSize="26sp"
             android:textStyle="bold" />

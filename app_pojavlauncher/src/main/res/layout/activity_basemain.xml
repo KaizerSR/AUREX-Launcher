@@ -44,7 +44,7 @@
 					android:layout_height="wrap_content"
 					android:layout_marginTop="16dp"
 					android:letterSpacing="0.22"
-					android:text="ZERO LAUNCHER"
+					android:text="AUREX LAUNCHER"
 					android:textColor="@color/zero_accent_light"
 					android:textSize="10sp"
 					android:textStyle="bold" />

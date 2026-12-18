@@ -69,7 +69,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans"
                     android:letterSpacing="0.14"
-                    android:text="ZERO ENGINE"
+                    android:text="AUREX ENGINE"
                     android:textColor="@color/zero_accent_light"
                     android:textSize="9.5sp"
                     android:textStyle="bold" />
