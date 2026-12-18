@@ -1098,45 +1098,6 @@ public class LauncherActivity extends BaseActivity {
     }
 
     /**
-     * Infrawire welcome dialog (disabled; no partnership is claimed).
-     */
-    private void maybeShowInfrawireWelcome() {
-        if (!net.kdt.pojavlaunch.sponsor.InfrawirePartner.PARTNER_SCREENS_ENABLED) return;
-        if (net.kdt.pojavlaunch.sponsor.InfrawirePartner.wasWelcomeShown(this)) return;
-        View root = findViewById(android.R.id.content);
-        if (root == null) return;
-        root.postDelayed(() -> {
-            if (isFinishing() || isDestroyed()) return;
-            if (net.kdt.pojavlaunch.sponsor.InfrawirePartner.wasWelcomeShown(this)) return;
-            net.kdt.pojavlaunch.sponsor.InfrawirePartner.markWelcomeShown(this);
-
-            View dialogView = getLayoutInflater().inflate(R.layout.dialog_infrawire_welcome, null);
-            android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
-                    .setView(dialogView)
-                    .setCancelable(true)
-                    .create();
-            if (dialog.getWindow() != null) {
-                dialog.getWindow().setBackgroundDrawable(
-                        new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-            }
-
-            View explore = dialogView.findViewById(R.id.infrawire_welcome_btn_explore);
-            View skip = dialogView.findViewById(R.id.infrawire_welcome_btn_skip);
-            net.kdt.pojavlaunch.sponsor.InfrawirePartner.applyPressAnimation(explore);
-            net.kdt.pojavlaunch.sponsor.InfrawirePartner.applyPressAnimation(skip);
-            explore.setOnClickListener(v -> {
-                dialog.dismiss();
-                net.kdt.pojavlaunch.sponsor.InfrawirePartner.openPartnerPage(this);
-            });
-            skip.setOnClickListener(v -> dialog.dismiss());
-
-            dialog.show();
-            net.kdt.pojavlaunch.sponsor.InfrawirePartner.fadeIn(
-                    dialogView.findViewById(R.id.infrawire_welcome_root), 0);
-        }, 700);
-    }
-
-    /**
      * Handle a routing instruction delivered by {@link net.kdt.pojavlaunch.shortcuts.ShortcutActivity}.
      *
      * <p>Called from {@link #onResume()} rather than {@code onCreate}, because a

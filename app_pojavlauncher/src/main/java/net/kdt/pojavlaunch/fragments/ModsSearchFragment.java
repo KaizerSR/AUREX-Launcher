@@ -231,7 +231,6 @@ public class ModsSearchFragment extends Fragment {
             });
         }
 
-        View poweredBadge=view.findViewById(R.id.infrawire_powered_badge);if(poweredBadge!=null)poweredBadge.setVisibility(View.GONE);
 
         mSearchEditText.setHint(getString(R.string.browse_search_hint_typed, "mods"));
         updateFilterDot();

@@ -58,7 +58,6 @@ public class CurseForgeWorldsFragment extends Fragment {
         });
         mRecyclerView.setAdapter(mAdapter);
 
-        View poweredBadge=view.findViewById(R.id.infrawire_powered_badge);if(poweredBadge!=null)poweredBadge.setVisibility(View.GONE);
 
         loadWorlds();
     }
