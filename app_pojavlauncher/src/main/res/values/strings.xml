@@ -427,7 +427,7 @@ Third-party components (LWJGL3, Caciocavallo, ANGLE [BSD 3-Clause / ANGLE_LICENS
     <string name="pt_neoforge_name">NeoForge</string>
     <string name="pt_neoforge_desc">Next-generation Forge</string>
     <string name="pt_modpack_name">Install Modpack</string>
-    <string name="pt_modpack_desc">CurseForge, Modrinth or import a zip</string>
+    <string name="pt_modpack_desc">Modrinth or import a .mrpack</string>
     <string name="pt_bta_name">BTA</string>
     <string name="pt_bta_desc">Better Than Adventure • Modded Edition</string>
     <string name="notification_terminate">Terminate</string>

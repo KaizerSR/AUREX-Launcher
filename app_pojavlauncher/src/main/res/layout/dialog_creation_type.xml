@@ -501,7 +501,7 @@
                     android:layout_marginTop="3dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Modrinth · CurseForge · Import .mrpack / .zip"
+                    android:text="Modrinth · Import .mrpack / .zip"
                     android:textColor="@color/zero_text_secondary"
                     android:textSize="10.5sp"
                     tools:ignore="HardcodedText" />

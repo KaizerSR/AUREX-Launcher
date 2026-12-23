@@ -48,12 +48,19 @@ public class CurseforgeApi implements ModpackApi{
     private static final int CURSEFORGE_PAGINATION_ERROR = -2;
 
     private final ApiHandler mApiHandler;
+    private static void ensureEnabled() {
+        if (!Constants.CURSEFORGE_ENABLED) throw new UnsupportedOperationException(
+                "CurseForge is currently unsupported in AUREX.");
+    }
+
     public CurseforgeApi(String apiKey) {
+        ensureEnabled();
         mApiHandler = new ApiHandler("https://api.curseforge.com/v1", apiKey);
     }
 
     @Override
     public SearchResult searchMod(SearchFilters searchFilters, SearchResult previousPageResult) {
+        ensureEnabled();
         CurseforgeSearchResult curseforgeSearchResult = (CurseforgeSearchResult) previousPageResult;
 
         HashMap<String, Object> params = new HashMap<>();
@@ -149,6 +156,7 @@ public class CurseforgeApi implements ModpackApi{
 
     @Override
     public ModDetail getModDetails(ModItem item) {
+        ensureEnabled();
         return getModDetails(item, null);
     }
 
@@ -321,12 +329,14 @@ public class CurseforgeApi implements ModpackApi{
 
     @Override
     public ModLoader installMod(ModDetail modDetail, int selectedVersion) throws IOException{
+        ensureEnabled();
         //TODO considering only modpacks for now
         return ModpackInstaller.installModpack(modDetail, selectedVersion, this::installCurseforgeZip);
     }
 
     @Override
     public ModLoader importModpack(File modpackFile) throws IOException, NoSuchAlgorithmException {
+        ensureEnabled();
         return ModpackInstaller.importModpack(modpackFile, Constants.SOURCE_CURSEFORGE, this::installCurseforgeZip);
     }
 
@@ -352,6 +362,7 @@ public class CurseforgeApi implements ModpackApi{
     }
 
     private ModLoader installCurseforgeZip(File zipFile, File instanceDestination) throws IOException {
+        ensureEnabled();
         try (ZipFile modpackZipFile = new ZipFile(zipFile)){
             CurseManifest curseManifest = Tools.GLOBAL_GSON.fromJson(
                     Tools.read(ZipUtils.getEntryStream(modpackZipFile, "manifest.json")),
@@ -415,6 +426,7 @@ public class CurseforgeApi implements ModpackApi{
     }
 
     private String getDownloadUrl(long projectID, long fileID) {
+        ensureEnabled();
         // First try the official api endpoint
         JsonObject response = mApiHandler.get("mods/"+projectID+"/files/"+fileID+"/download-url", JsonObject.class);
         if (response != null && !response.get("data").isJsonNull())

@@ -40,9 +40,16 @@ public class CommonApi implements ModpackApi {
     private final ModpackApi[] mModpackApis;
 
     public CommonApi(String curseforgeApiKey) {
-        mCurseforgeApi = new CurseforgeApi(curseforgeApiKey);
         mModrinthApi = new ModrinthApi();
-        mModpackApis = new ModpackApi[]{mModrinthApi, mCurseforgeApi};
+        if (Constants.CURSEFORGE_ENABLED) {
+            mCurseforgeApi = new CurseforgeApi(curseforgeApiKey);
+            mModpackApis = new ModpackApi[]{mModrinthApi, mCurseforgeApi};
+        } else {
+            // Modrinth-only while CurseForge is disabled: never construct
+            // CurseforgeApi or use the supplied (placeholder) key.
+            mCurseforgeApi = null;
+            mModpackApis = new ModpackApi[]{mModrinthApi};
+        }
     }
 
     @Override
@@ -135,6 +142,8 @@ public class CommonApi implements ModpackApi {
             case Constants.SOURCE_MODRINTH:
                 return mModrinthApi;
             case Constants.SOURCE_CURSEFORGE:
+                if (!Constants.CURSEFORGE_ENABLED) throw new UnsupportedOperationException(
+                        "CurseForge is currently unsupported in AUREX.");
                 return mCurseforgeApi;
             default:
                 throw new UnsupportedOperationException("Unknown API source: " + apiSource);
@@ -171,7 +180,12 @@ public class CommonApi implements ModpackApi {
                 throw new IOException("Ambiguous file contains both modrinth.index.json and manifest.json. Cannot determine modpack format.");
             }
             if (isModrinth) return mModrinthApi;
-            if (isCurseforge) return mCurseforgeApi;
+            if (isCurseforge) {
+                if (!Constants.CURSEFORGE_ENABLED) throw new IOException(
+                        "CurseForge modpack import is currently unsupported in AUREX. "
+                                + "Please use a Modrinth (.mrpack) modpack instead.");
+                return mCurseforgeApi;
+            }
 
             throw new IllegalArgumentException("Zip provided does not contain a manifest file.");
         }

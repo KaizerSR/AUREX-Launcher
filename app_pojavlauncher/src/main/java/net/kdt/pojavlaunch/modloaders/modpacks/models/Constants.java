@@ -1,6 +1,8 @@
 package net.kdt.pojavlaunch.modloaders.modpacks.models;
 
 public class Constants {
+    // CurseForge stays disabled until AUREX has its own approved API key.
+    public static final boolean CURSEFORGE_ENABLED = false;
     private Constants(){}
 
     /** Types of modpack apis */
